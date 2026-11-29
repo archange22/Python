@@ -68,6 +68,45 @@ test("Le Service Worker exige provenance, licence et extraction vérifiées avan
   assert.match(sw, /catalog\.documents\.filter\(isVerifiedPublicDocument\)/);
 });
 
+test("Le Service Worker rejette les licences placeholders, domaines d'exemple, dates impossibles et extractions échouées", () => {
+  const source = sw.match(/function isVerifiedPublicDocument\(item\) \{[\s\S]*?\n\}/);
+  assert.ok(source, "Le validateur de provenance doit exister.");
+  const validate = new Function(source[0] + "; return isVerifiedPublicDocument;")();
+  const valid = {
+    approved: true,
+    reviewed: true,
+    verification_status: "manual_review_complete_approved_for_publication",
+    path: "knowledge/imported/test.md",
+    title: "Document de test",
+    discipline: "test",
+    author_organization: "Organisme fictif",
+    canonical_source_url: "https://docs.python.org/3/",
+    language: "fr",
+    license: "CC BY 4.0",
+    license_url: "https://creativecommons.org/licenses/by/4.0/",
+    format: "pdf",
+    extraction_status: "text_layer_extracted",
+    extraction_method: "pypdf",
+    sha256: "a".repeat(64),
+    collection_date: "2026-11-28",
+    publication_date: "2026-11-20"
+  };
+  assert.equal(validate(valid), true);
+  const rejected = [
+    { license: "Unknown" },
+    { license: "Licence" },
+    { canonical_source_url: "https://docs.example.org/guide" },
+    { canonical_source_url: "https://localhost/source" },
+    { collection_date: "2026-02-31" },
+    { publication_date: "2026-13-01" },
+    { extraction_status: "failed" },
+    { extraction_method: "unknown" }
+  ];
+  rejected.forEach(overrides => {
+    assert.equal(validate({ ...valid, ...overrides }), false, "Métadonnées rejetées : " + JSON.stringify(overrides));
+  });
+});
+
 test("Le générateur PDF ne réapprouve jamais l'archive synthétique", () => {
   assert.match(archiveBuilder, /"approved": False/);
   assert.match(archiveBuilder, /"verification_status": "excluded_non_documentary_synthetic"/);
