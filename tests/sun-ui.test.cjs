@@ -55,7 +55,7 @@ test("Les réponses affichent le code, les sources et échappent le contenu", ()
 });
 
 test("Le Service Worker utilise le cache actualisé", () => {
-  assert.match(sw, /academique-shell-v25/);
+  assert.match(sw, /academique-shell-v26/);
   assert.match(sw, /knowledge\/catalog\.json/);
 });
 
