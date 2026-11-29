@@ -130,7 +130,7 @@ function isVerifiedPublicDocument(item) {
       isIsoDate(item.collection_date) &&
       (!nonEmpty(item.publication_date) || isIsoDate(item.publication_date))
     );
-  }
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
