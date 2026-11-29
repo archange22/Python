@@ -73,36 +73,64 @@ const APP_FILES = [
 ];
 
 function isVerifiedPublicDocument(item) {
-  const nonEmpty = value => typeof value === "string" && value.trim().length > 0;
-  const isHttpsUrl = value => {
-    try {
-      const url = new URL(value);
-      return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password;
-    } catch (_) {
-      return false;
-    }
-  };
-  return Boolean(item &&
-    item.approved === true &&
-    item.reviewed === true &&
-    item.verification_status === "manual_review_complete_approved_for_publication" &&
-    typeof item.path === "string" &&
-    /^knowledge\/imported\/[a-z0-9][a-z0-9.-]*\.md$/i.test(item.path) &&
-    !item.path.includes("..") &&
-    nonEmpty(item.title) &&
-    nonEmpty(item.discipline) &&
-    nonEmpty(item.author_organization) &&
-    isHttpsUrl(item.canonical_source_url) &&
-    /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(String(item.language || "")) &&
-    nonEmpty(item.license) &&
-    isHttpsUrl(item.license_url) &&
-    nonEmpty(item.format) &&
-    nonEmpty(item.extraction_status) &&
-    nonEmpty(item.extraction_method) &&
-    /^[a-f0-9]{64}$/i.test(String(item.sha256 || "")) &&
-    /^\d{4}-\d{2}-\d{2}$/.test(String(item.collection_date || ""))
-  );
-}
+    const nonEmpty = value => typeof value === "string" && value.trim().length > 0;
+    const isIsoDate = value => {
+      const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return false;
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      if (year < 1 || month < 1 || month > 12 || day < 1) return false;
+      const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+      const daysPerMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      return day <= daysPerMonth[month - 1];
+    };
+    const reservedHosts = new Set([
+      "example.com", "example.net", "example.org", "example.test",
+      "example.invalid", "localhost"
+    ]);
+    const isHttpsUrl = value => {
+      try {
+        const url = new URL(value);
+        const host = url.hostname.toLowerCase().replace(/\.$/, "");
+        return url.protocol === "https:" && Boolean(host) &&
+          !url.username && !url.password &&
+          !reservedHosts.has(host) &&
+          ![".example", ".test", ".invalid", ".localhost"].some(suffix => host.endsWith(suffix)) &&
+          !Array.from(reservedHosts).some(reserved => host.endsWith("." + reserved));
+      } catch (_) {
+        return false;
+      }
+    };
+    const placeholderLicenses = new Set([
+      "inconnue", "unknown", "n/a", "à vérifier", "a verifier",
+      "licence ou autorisation de redistribution", "non précisée",
+      "non precisee", "nom exact de la licence", "licence exacte", "licence"
+    ]);
+    const license = String(item && item.license || "").trim().toLowerCase();
+    return Boolean(item &&
+      item.approved === true &&
+      item.reviewed === true &&
+      item.verification_status === "manual_review_complete_approved_for_publication" &&
+      typeof item.path === "string" &&
+      /^knowledge\/imported\/[a-z0-9][a-z0-9.-]*\.md$/i.test(item.path) &&
+      !item.path.includes("..") &&
+      nonEmpty(item.title) &&
+      nonEmpty(item.discipline) &&
+      nonEmpty(item.author_organization) &&
+      isHttpsUrl(item.canonical_source_url) &&
+      /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(String(item.language || "")) &&
+      nonEmpty(item.license) &&
+      !placeholderLicenses.has(license) &&
+      isHttpsUrl(item.license_url) &&
+      item.format === "pdf" &&
+      item.extraction_status === "text_layer_extracted" &&
+      item.extraction_method === "pypdf" &&
+      /^[a-f0-9]{64}$/i.test(String(item.sha256 || "")) &&
+      isIsoDate(item.collection_date) &&
+      (!nonEmpty(item.publication_date) || isIsoDate(item.publication_date))
+    );
+  }
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
