@@ -55,7 +55,7 @@ test("Les réponses affichent le code, les sources et échappent le contenu", ()
 });
 
 test("Le Service Worker utilise le cache actualisé", () => {
-  assert.match(sw, /academique-shell-v25/);
+  assert.match(sw, /academique-shell-v26/);
   assert.match(sw, /knowledge\/catalog\.json/);
 });
 
@@ -66,6 +66,51 @@ test("Le Service Worker exige provenance, licence et extraction vérifiées avan
   assert.match(sw, /license_url/);
   assert.match(sw, /extraction_status/);
   assert.match(sw, /catalog\.documents\.filter\(isVerifiedPublicDocument\)/);
+});
+
+test("Sun Brain et le Service Worker appliquent les mêmes règles de provenance", () => {
+  const source = sw.match(/function isVerifiedPublicDocument\(item\) \{[\s\S]*?\n\}/);
+  const brainSource = brain.match(/function isVerifiedDocumentEntry\(entry\) \{[\s\S]*?\n  \}/);
+  assert.ok(source && brainSource, "Les deux validateurs de provenance doivent exister.");
+  const validate = new Function(source[0] + "; return isVerifiedPublicDocument;")();
+  const validateBrain = new Function(brainSource[0] + "; return isVerifiedDocumentEntry;")();
+  const valid = {
+    approved: true,
+    reviewed: true,
+    verification_status: "manual_review_complete_approved_for_publication",
+    path: "knowledge/imported/test.md",
+    title: "Document de test",
+    discipline: "test",
+    author_organization: "Organisme fictif",
+    canonical_source_url: "https://docs.python.org/3/",
+    language: "fr",
+    license: "CC BY 4.0",
+    license_url: "https://creativecommons.org/licenses/by/4.0/",
+    format: "pdf",
+    extraction_status: "text_layer_extracted",
+    extraction_method: "pypdf",
+    sha256: "a".repeat(64),
+    collection_date: "2026-11-28",
+    publication_date: "2026-11-20"
+  };
+  assert.equal(validate(valid), true);
+  assert.equal(validateBrain(valid), true);
+  const rejected = [
+    { license: "Unknown" },
+    { license: "Licence" },
+    { canonical_source_url: "https://docs.example.org/guide" },
+    { canonical_source_url: "https://localhost/source" },
+    { collection_date: "2026-02-31" },
+    { publication_date: "2026-13-01" },
+    { extraction_status: "failed" },
+    { extraction_method: "unknown" }
+  ];
+  rejected.forEach(overrides => {
+    const candidate = { ...valid, ...overrides };
+    assert.equal(validate(candidate), false, "Service Worker : " + JSON.stringify(overrides));
+    assert.equal(validateBrain(candidate), false, "Sun Brain : " + JSON.stringify(overrides));
+    assert.equal(validate(candidate), validateBrain(candidate), "Les deux validateurs doivent rester alignés.");
+  });
 });
 
 test("Le générateur PDF ne réapprouve jamais l'archive synthétique", () => {

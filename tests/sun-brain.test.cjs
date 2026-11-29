@@ -90,7 +90,7 @@ async function localFetch(input) {
             title: "Guide PDF de test synthétique",
             discipline: "documents",
             author_organization: "Organisme fictif de test",
-            canonical_source_url: "https://docs.example.org/guide",
+            canonical_source_url: "https://docs.python.org/3/",
             language: "fr",
             license: "CC BY 4.0",
             license_url: "https://creativecommons.org/licenses/by/4.0/",
@@ -98,12 +98,17 @@ async function localFetch(input) {
             extraction_status: "text_layer_extracted",
             extraction_method: "pypdf",
             collection_date: "2026-11-28",
+            publication_date: "2026-11-20",
             sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             reviewed: true,
             verification_status: "manual_review_complete_approved_for_publication",
             approved: true,
             path: "knowledge/imported/test-approved.md"
           },
+          { id: "placeholder-license", approved: true, reviewed: true, verification_status: "manual_review_complete_approved_for_publication", title: "Test", discipline: "test", author_organization: "Test", canonical_source_url: "https://docs.python.org/3/", language: "fr", license: "Unknown", license_url: "https://creativecommons.org/licenses/by/4.0/", format: "pdf", extraction_status: "text_layer_extracted", extraction_method: "pypdf", collection_date: "2026-11-28", sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", path: "knowledge/imported/test-placeholder-license.md" },
+          { id: "reserved-source", approved: true, reviewed: true, verification_status: "manual_review_complete_approved_for_publication", title: "Test", discipline: "test", author_organization: "Test", canonical_source_url: "https://docs.example.org/guide", language: "fr", license: "CC BY 4.0", license_url: "https://creativecommons.org/licenses/by/4.0/", format: "pdf", extraction_status: "text_layer_extracted", extraction_method: "pypdf", collection_date: "2026-11-28", sha256: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", path: "knowledge/imported/test-reserved-source.md" },
+          { id: "invalid-collection-date", approved: true, reviewed: true, verification_status: "manual_review_complete_approved_for_publication", title: "Test", discipline: "test", author_organization: "Test", canonical_source_url: "https://docs.python.org/3/", language: "fr", license: "CC BY 4.0", license_url: "https://creativecommons.org/licenses/by/4.0/", format: "pdf", extraction_status: "text_layer_extracted", extraction_method: "pypdf", collection_date: "2026-02-31", sha256: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", path: "knowledge/imported/test-invalid-date.md" },
+          { id: "failed-extraction", approved: true, reviewed: true, verification_status: "manual_review_complete_approved_for_publication", title: "Test", discipline: "test", author_organization: "Test", canonical_source_url: "https://docs.python.org/3/", language: "fr", license: "CC BY 4.0", license_url: "https://creativecommons.org/licenses/by/4.0/", format: "pdf", extraction_status: "failed", extraction_method: "pypdf", collection_date: "2026-11-28", sha256: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", path: "knowledge/imported/test-failed-extraction.md" },
           { id: "discussion-global-v0.0.2", approved: true, path: "knowledge/imported/discussion-global-v0.0.2.md" },
           { id: "pending-test", approved: false, path: "knowledge/imported/test-pending.md" },
           { id: "unsafe-test", approved: true, path: "../private.md" }
@@ -349,6 +354,14 @@ test("Les documents sont lus localement et les poids du réseau sont réutilisé
   assert.ok(requestedPaths.every(request => request.startsWith("./")));
   assert.ok(requestedPaths.includes("./knowledge/catalog.json"));
   assert.ok(requestedPaths.includes("./knowledge/imported/test-approved.md"));
+  for (const rejectedPath of [
+    "./knowledge/imported/test-placeholder-license.md",
+    "./knowledge/imported/test-reserved-source.md",
+    "./knowledge/imported/test-invalid-date.md",
+    "./knowledge/imported/test-failed-extraction.md"
+  ]) {
+    assert.ok(!requestedPaths.includes(rejectedPath), "Un import incomplet ou non vérifiable ne doit pas être chargé : " + rejectedPath);
+  }
   assert.ok(!requestedPaths.includes("./knowledge/imported/discussion-global-v0.0.2.md"),
     "Un ancien corpus conversationnel sans provenance documentaire complète ne doit pas être chargé.");
   assert.ok(!requestedPaths.includes("./knowledge/imported/test-pending.md"));
