@@ -465,14 +465,40 @@
 
   function isVerifiedDocumentEntry(entry) {
     const nonEmpty = value => typeof value === "string" && value.trim().length > 0;
+    const isIsoDate = value => {
+      const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return false;
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      if (year < 1 || month < 1 || month > 12 || day < 1) return false;
+      const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+      const daysPerMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      return day <= daysPerMonth[month - 1];
+    };
+    const reservedHosts = new Set([
+      "example.com", "example.net", "example.org", "example.test",
+      "example.invalid", "localhost"
+    ]);
     const isHttpsUrl = value => {
       try {
         const url = new URL(value);
-        return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password;
+        const host = url.hostname.toLowerCase().replace(/\.$/, "");
+        return url.protocol === "https:" && Boolean(host) &&
+          !url.username && !url.password &&
+          !reservedHosts.has(host) &&
+          ![".example", ".test", ".invalid", ".localhost"].some(suffix => host.endsWith(suffix)) &&
+          !Array.from(reservedHosts).some(reserved => host.endsWith("." + reserved));
       } catch (_) {
         return false;
       }
     };
+    const placeholderLicenses = new Set([
+      "inconnue", "unknown", "n/a", "à vérifier", "a verifier",
+      "licence ou autorisation de redistribution", "non précisée",
+      "non precisee", "nom exact de la licence", "licence exacte", "licence"
+    ]);
+    const license = String(entry && entry.license || "").trim().toLowerCase();
     return Boolean(entry &&
       entry.approved === true &&
       entry.reviewed === true &&
@@ -486,12 +512,14 @@
       isHttpsUrl(entry.canonical_source_url) &&
       /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(String(entry.language || "")) &&
       nonEmpty(entry.license) &&
+      !placeholderLicenses.has(license) &&
       isHttpsUrl(entry.license_url) &&
-      nonEmpty(entry.format) &&
-      nonEmpty(entry.extraction_status) &&
-      nonEmpty(entry.extraction_method) &&
+      entry.format === "pdf" &&
+      entry.extraction_status === "text_layer_extracted" &&
+      entry.extraction_method === "pypdf" &&
       /^[a-f0-9]{64}$/i.test(String(entry.sha256 || "")) &&
-      /^\d{4}-\d{2}-\d{2}$/.test(String(entry.collection_date || ""))
+      isIsoDate(entry.collection_date) &&
+      (!nonEmpty(entry.publication_date) || isIsoDate(entry.publication_date))
     );
   }
 
