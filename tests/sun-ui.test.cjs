@@ -68,10 +68,12 @@ test("Le Service Worker exige provenance, licence et extraction vérifiées avan
   assert.match(sw, /catalog\.documents\.filter\(isVerifiedPublicDocument\)/);
 });
 
-test("Le Service Worker rejette les licences placeholders, domaines d'exemple, dates impossibles et extractions échouées", () => {
+test("Sun Brain et le Service Worker appliquent les mêmes règles de provenance", () => {
   const source = sw.match(/function isVerifiedPublicDocument\(item\) \{[\s\S]*?\n\}/);
-  assert.ok(source, "Le validateur de provenance doit exister.");
+  const brainSource = brain.match(/function isVerifiedDocumentEntry\(entry\) \{[\s\S]*?\n  \}/);
+  assert.ok(source && brainSource, "Les deux validateurs de provenance doivent exister.");
   const validate = new Function(source[0] + "; return isVerifiedPublicDocument;")();
+  const validateBrain = new Function(brainSource[0] + "; return isVerifiedDocumentEntry;")();
   const valid = {
     approved: true,
     reviewed: true,
@@ -92,6 +94,7 @@ test("Le Service Worker rejette les licences placeholders, domaines d'exemple, d
     publication_date: "2026-11-20"
   };
   assert.equal(validate(valid), true);
+  assert.equal(validateBrain(valid), true);
   const rejected = [
     { license: "Unknown" },
     { license: "Licence" },
@@ -103,7 +106,10 @@ test("Le Service Worker rejette les licences placeholders, domaines d'exemple, d
     { extraction_method: "unknown" }
   ];
   rejected.forEach(overrides => {
-    assert.equal(validate({ ...valid, ...overrides }), false, "Métadonnées rejetées : " + JSON.stringify(overrides));
+    const candidate = { ...valid, ...overrides };
+    assert.equal(validate(candidate), false, "Service Worker : " + JSON.stringify(overrides));
+    assert.equal(validateBrain(candidate), false, "Sun Brain : " + JSON.stringify(overrides));
+    assert.equal(validate(candidate), validateBrain(candidate), "Les deux validateurs doivent rester alignés.");
   });
 });
 
