@@ -20,3 +20,12 @@ Les PDF scannés sans couche texte ne sont pas indexés. La détection automatiq
 ## Contrôles de cohérence du registre
 
 Le navigateur et le Service Worker appliquent les mêmes garde-fous structurels aux imports publiables : les licences génériques ou placeholders, les domaines de démonstration, les dates calendaires impossibles et les états d'extraction autres que l'extraction PDF textuelle actuellement prise en charge sont refusés. Ces contrôles empêchent les métadonnées manifestement incomplètes d'entrer dans l'index ou le cache ; ils ne remplacent jamais la vérification humaine de la licence et du droit de redistribution.
+
+
+## Import local Markdown et TXT
+
+Sun Brain peut préparer des fichiers .md, .markdown et .txt sélectionnés explicitement dans l'interface. La préparation est limitée à 5 fichiers, 512 Kio par fichier et 2 Mio par sélection. L'encodage accepté est UTF-8 strict ; les fichiers vides, binaires, trop volumineux, illisibles ou contenant des marqueurs possibles d'e-mail, de téléphone, de secret ou de transcription de conversation sont refusés.
+
+Les passages restent en mémoire vive pendant la session. Ils ne sont pas écrits dans knowledge/catalog.json, dans localStorage ou dans le cache du Service Worker, et ne sont pas envoyés au réseau. L'indexation exige une confirmation humaine après examen de chaque aperçu. Cette détection automatique est une précaution, pas une garantie d'absence de données personnelles : l'utilisateur doit contrôler le contenu et les droits d'utilisation. Un rechargement de la page retire les documents temporaires.
+
+Cet import local ne vaut pas approbation pour publication. Un document destiné au corpus partagé doit suivre une procédure distincte de provenance, de licence et de validation.

@@ -7,6 +7,9 @@
   let processing = false;
   let composerDraft = "";
   let historyFilter = "";
+  let pendingLocalImports = [];
+  let rejectedLocalImports = [];
+  let localImportNotice = "";
 
   function safeRead() {
     try {
@@ -113,7 +116,47 @@
     const status = window.SunBrain.status();
     if (!status.documents && status.total) return "Chargement de l’index documentaire…";
     const summary = status.documents + "/" + status.total + " documents indexés";
-    return status.failed ? summary + " · " + status.failed + " indisponible(s)" : summary + " · local";
+    const local = status.localDocuments ? " · " + status.localDocuments + " locaux temporaires" : "";
+    return (status.failed ? summary + " · " + status.failed + " indisponible(s)" : summary + " · local") + local;
+  }
+
+  function localImportPanelMarkup() {
+    const status = window.SunBrain ? window.SunBrain.status() : { localDocuments: 0 };
+    let html = '<div class="sun-document-tools">' +
+      '<input id="sunDocumentFiles" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden>' +
+      '<button type="button" data-sun-action="choose-local-documents">＋ Ajouter des documents locaux</button>' +
+      '<span>Markdown / TXT · lecture sur cet appareil</span>' +
+      '</div>';
+
+    if (pendingLocalImports.length) {
+      html += '<section class="sun-import-review" aria-label="Vérification des documents locaux">' +
+        '<strong>Vérifier avant indexation</strong>' +
+        '<p>Ouvre chaque aperçu et contrôle le contenu, sa provenance, ses droits d’utilisation et l’absence de données personnelles ou de secrets.</p>' +
+        pendingLocalImports.map(doc =>
+          '<details><summary>' + escapeHtml(doc.name) + ' · ' + Math.ceil(doc.size / 1024) + ' Kio · ' + doc.sections.length + ' passage(s)</summary>' +
+          '<pre>' + escapeHtml(doc.text) + '</pre></details>'
+        ).join("") +
+        '<label class="sun-import-confirm"><input id="sunLocalImportConfirmed" type="checkbox"> Je confirme que ces fichiers ne sont pas des conversations privées ou historiques de chat, ne contiennent aucune donnée personnelle ni aucun secret, et que leur consultation locale est autorisée.</label>' +
+        '<div class="sun-import-actions"><button type="button" data-sun-action="confirm-local-import">Ajouter à l’index local</button>' +
+        '<button type="button" data-sun-action="cancel-local-import">Annuler</button></div>' +
+        '</section>';
+    }
+
+    if (rejectedLocalImports.length) {
+      html += '<div class="sun-import-errors"><strong>Fichiers refusés</strong><ul>' +
+        rejectedLocalImports.map(item => '<li>' + escapeHtml(item.name) + ' : ' + escapeHtml(item.reason) + '</li>').join("") +
+        '</ul></div>';
+    }
+
+    if (localImportNotice) {
+      html += '<p class="sun-import-notice" role="status">' + escapeHtml(localImportNotice) + '</p>';
+    }
+
+    if (status.localDocuments) {
+      html += '<div class="sun-import-active"><span>' + status.localDocuments + ' document(s) temporaire(s) dans l’index de cette session.</span>' +
+        '<button type="button" data-sun-action="clear-local-documents">Retirer les documents</button></div>';
+    }
+    return html;
   }
 
   function inlineMarkup(value) {
@@ -343,6 +386,7 @@
                 '<div class="sun-composer-tools"><span>Entrée pour envoyer · Maj + Entrée pour une nouvelle ligne</span><span id="sunPromptCount" class="sun-prompt-count">0 / 8000</span><button class="sun-send-button" type="submit" aria-label="Envoyer le message" disabled>↑</button></div>' +
               '</form>' +
             '</div>' +
+            localImportPanelMarkup() +
             '<p class="sun-composer-disclaimer">Aucune API payante · pas d’apprentissage à partir des conversations privées · réponses limitées aux documents indexés.</p>' +
           '</footer>' +
         '</section>' +
@@ -429,7 +473,38 @@
     const action = control.dataset.sunAction;
     const chatId = control.dataset.chatId;
 
-    if (action === "copy-code") {
+    if (action === "choose-local-documents") {
+      const picker = document.querySelector("#sunDocumentFiles");
+      if (picker) picker.click();
+    } else if (action === "confirm-local-import") {
+      const confirmation = document.querySelector("#sunLocalImportConfirmed");
+      if (!confirmation || !confirmation.checked) {
+        localImportNotice = "Coche la confirmation après avoir vérifié les documents.";
+        render();
+        return;
+      }
+      try {
+        const result = window.SunBrain.addLocalDocuments(pendingLocalImports, true);
+        pendingLocalImports = [];
+        rejectedLocalImports = [];
+        localImportNotice = result.added + " document(s) ajouté(s) à l’index local temporaire ; " +
+          result.duplicates + " doublon(s) ignoré(s). Aucun fichier n’a été envoyé ni enregistré.";
+      } catch (error) {
+        localImportNotice = error && error.message ? error.message : "Indexation locale impossible.";
+      }
+      render();
+    } else if (action === "cancel-local-import") {
+      pendingLocalImports = [];
+      rejectedLocalImports = [];
+      localImportNotice = "Préparation annulée. Aucun document n’a été indexé.";
+      render();
+    } else if (action === "clear-local-documents") {
+      window.SunBrain.clearLocalDocuments();
+      pendingLocalImports = [];
+      rejectedLocalImports = [];
+      localImportNotice = "Les documents temporaires ont été retirés de l’index.";
+      render();
+    } else if (action === "copy-code") {
       copyCode(control);
     } else if (action === "copy-message") {
       copyMessage(control);
@@ -477,6 +552,30 @@
       historyFilter = event.target.value;
       renderHistory();
     }
+  });
+
+  document.addEventListener("change", async event => {
+    if (!event.target || event.target.id !== "sunDocumentFiles") return;
+    const files = Array.from(event.target.files || []);
+    event.target.value = "";
+    if (!files.length) return;
+    pendingLocalImports = [];
+    rejectedLocalImports = [];
+    localImportNotice = "Lecture des fichiers sélectionnés sur cet appareil…";
+    render();
+    try {
+      if (!window.SunBrain) throw new Error("Sun Brain n’est pas chargé.");
+      await window.SunBrain.ready();
+      const result = await window.SunBrain.stageLocalTextFiles(files);
+      pendingLocalImports = result.accepted;
+      rejectedLocalImports = result.rejected;
+      localImportNotice = pendingLocalImports.length
+        ? "Aucun document n’est indexé avant ta confirmation."
+        : "Aucun fichier n’a pu être préparé.";
+    } catch (error) {
+      localImportNotice = error && error.message ? error.message : "Lecture locale impossible.";
+    }
+    render();
   });
 
   document.addEventListener("keydown", event => {
