@@ -136,7 +136,7 @@
           '<details><summary>' + escapeHtml(doc.name) + ' · ' + Math.ceil(doc.size / 1024) + ' Kio · ' + doc.sections.length + ' passage(s)</summary>' +
           '<pre>' + escapeHtml(doc.text) + '</pre></details>'
         ).join("") +
-        '<label class="sun-import-confirm"><input id="sunLocalImportConfirmed" type="checkbox"> J’ai vérifié chaque document et confirme qu’il peut être consulté localement.</label>' +
+        '<label class="sun-import-confirm"><input id="sunLocalImportConfirmed" type="checkbox"> Je confirme que ces fichiers ne sont pas des conversations privées ou historiques de chat, ne contiennent aucune donnée personnelle ni aucun secret, et que leur consultation locale est autorisée.</label>' +
         '<div class="sun-import-actions"><button type="button" data-sun-action="confirm-local-import">Ajouter à l’index local</button>' +
         '<button type="button" data-sun-action="cancel-local-import">Annuler</button></div>' +
         '</section>';
