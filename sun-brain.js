@@ -481,6 +481,10 @@
         /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(text)) {
       markers.push("clé ou jeton ressemblant à un secret");
     }
+    const conversationRoles = text.match(/^\s*(?:user|assistant|system|human|ai|chatgpt|claude|gemini)\s*[:：]/gim) || [];
+    if (conversationRoles.length >= 2) {
+      markers.push("structure de conversation ou d'historique de chat possible");
+    }
     const phonePattern = /(?<!\w)(?:\+?\d[\d .()\/-]{7,}\d)(?!\w)/g;
     for (const match of text.matchAll(phonePattern)) {
       const digits = match[0].replace(/\D/g, "");
