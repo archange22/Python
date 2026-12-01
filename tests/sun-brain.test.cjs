@@ -151,7 +151,7 @@ async function localFetch(input) {
 function createBrain() {
   const source = fs.readFileSync(path.join(ROOT, "sun-brain.js"), "utf8");
   const window = {};
-  vm.runInNewContext(source, { window, localStorage, fetch: localFetch, URL }, {
+  vm.runInNewContext(source, { window, localStorage, fetch: localFetch, URL, TextDecoder }, {
     filename: "sun-brain.js",
     timeout: 10000
   });
@@ -549,4 +549,106 @@ test("Le classificateur neuronal distingue les formulations hors jeu d'entraîne
 test("Le type de question distingue expliquer un fonctionnement et demander une action", () => {
   assert.equal(brain.analyzeQuestion("comment fonctionne un neurone artificiel").questionType, "explanation");
   assert.equal(brain.analyzeQuestion("mon téléphone ne fonctionne plus, comment le dépanner").questionType, "procedure");
+});
+
+
+function makeLocalTextFile(name, content) {
+  const bytes = typeof content === "string"
+    ? new TextEncoder().encode(content)
+    : Uint8Array.from(content);
+  return {
+    name,
+    size: bytes.byteLength,
+    arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
+  };
+}
+
+test("Les imports Markdown et TXT sont préparés, revus puis indexés uniquement en mémoire", async () => {
+  await brain.ready();
+  const baseline = brain.status();
+  const writesBefore = storageWrites;
+  const requestsBefore = requestedPaths.length;
+  const markdown = makeLocalTextFile(
+    "guide-synthetique.md",
+    "# Guide synthétique\n\n## Principe quasarotique\n\nLe principe quasarotique décrit un phénomène fictif associé au terme zelvium. Cette définition est créée uniquement pour vérifier la recherche locale et les citations de passages."
+  );
+  const plainText = makeLocalTextFile(
+    "notes-synthetiques.txt",
+    "Le système florivex organise des éléments luminaires dans un exemple entièrement fictif destiné aux tests du moteur documentaire local."
+  );
+  const duplicate = makeLocalTextFile(
+    "copie-guide.txt",
+    "# Guide synthétique\n\n## Principe quasarotique\n\nLe principe quasarotique décrit un phénomène fictif associé au terme zelvium. Cette définition est créée uniquement pour vérifier la recherche locale et les citations de passages."
+  );
+
+  const staged = await brain.stageLocalTextFiles([markdown, plainText, duplicate]);
+  assert.equal(staged.accepted.length, 3);
+  assert.equal(staged.rejected.length, 0);
+  assert.equal(brain.status().localDocuments, 0, "La préparation ne doit pas indexer automatiquement.");
+  assert.equal(brain.status().sections, baseline.sections, "La préparation ne doit pas modifier l'index.");
+  assert.throws(() => brain.addLocalDocuments(staged.accepted, false), /confirmation humaine/);
+  assert.equal(brain.status().localDocuments, 0);
+
+  const result = brain.addLocalDocuments(staged.accepted, true);
+  assert.deepEqual(
+    { added: result.added, duplicates: result.duplicates, localDocuments: result.localDocuments },
+    { added: 2, duplicates: 1, localDocuments: 2 }
+  );
+  assert.ok(brain.status().sections > baseline.sections);
+  assert.equal(brain.status().localDocuments, 2);
+
+  const markdownHit = brain.searchDocuments("quasarotique zelvium");
+  assert.ok(markdownHit && markdownHit.best);
+  assert.equal(markdownHit.best.section.localOnly, true);
+  assert.equal(markdownHit.best.section.path, "Fichier local : guide-synthetique.md");
+
+  const textHit = brain.searchDocuments("florivex luminaire");
+  assert.ok(textHit && textHit.best);
+  assert.equal(textHit.best.section.localOnly, true);
+  assert.equal(textHit.best.section.path, "Fichier local : notes-synthetiques.txt");
+
+  assert.equal(requestedPaths.length, requestsBefore, "La consultation locale ne doit déclencher aucune requête réseau.");
+  assert.equal(storageWrites, writesBefore, "Les documents importés ne doivent pas être écrits dans localStorage.");
+  assert.ok(!Array.from(values.values()).some(value => String(value).includes("quasarotique")));
+
+  const cleared = brain.clearLocalDocuments();
+  assert.equal(cleared.localDocuments, 0);
+  assert.equal(cleared.sections, baseline.sections);
+  assert.equal(brain.searchDocuments("quasarotique zelvium"), null);
+});
+
+test("L’import local refuse les fichiers vides, binaires, mal encodés, sensibles et non pris en charge", async () => {
+  const invalidFiles = [
+    makeLocalTextFile("vide.txt", ""),
+    makeLocalTextFile("binaire.txt", [0, 65, 66, 67]),
+    makeLocalTextFile("encodage.md", [0xff, 0xfe, 0xfd]),
+    makeLocalTextFile("contact.txt", "Contact de démonstration : demo@example.test. Ce contenu fictif dépasse largement la longueur minimale attendue."),
+    makeLocalTextFile("secret.md", "Jeton fictif : sk-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456. Exemple synthétique réservé au test."),
+    makeLocalTextFile("document.pdf", "Un fichier PDF ne doit pas être accepté par cet import texte.")
+  ];
+  const staged = await brain.stageLocalTextFiles(invalidFiles);
+  assert.equal(staged.accepted.length, 0);
+  assert.equal(staged.rejected.length, invalidFiles.length);
+  assert.match(staged.rejected[0].reason, /vide/i);
+  assert.match(staged.rejected[1].reason, /binaire/i);
+  assert.match(staged.rejected[2].reason, /UTF-8/i);
+  assert.match(staged.rejected[3].reason, /e-mail/i);
+  assert.match(staged.rejected[4].reason, /secret/i);
+  assert.match(staged.rejected[5].reason, /Markdown|TXT/);
+});
+
+test("L’import local applique une limite de taille avant de lire le fichier", async () => {
+  let readAttempted = false;
+  const oversized = {
+    name: "volumineux.md",
+    size: 512 * 1024 + 1,
+    arrayBuffer: async () => {
+      readAttempted = true;
+      throw new Error("Le contenu ne doit pas être lu.");
+    }
+  };
+  const staged = await brain.stageLocalTextFiles([oversized]);
+  assert.equal(staged.accepted.length, 0);
+  assert.match(staged.rejected[0].reason, /512 Kio/);
+  assert.equal(readAttempted, false);
 });
