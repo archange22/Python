@@ -55,7 +55,7 @@ test("Les réponses affichent le code, les sources et échappent le contenu", ()
 });
 
 test("Le Service Worker utilise le cache actualisé", () => {
-  assert.match(sw, /academique-shell-v26/);
+  assert.match(sw, /academique-shell-v27/);
   assert.match(sw, /knowledge\/catalog\.json/);
 });
 
@@ -131,4 +131,21 @@ test("L'interface Sun 0.0.3 propose une recherche d'historique et des actions su
   assert.match(css, /sun-history-search-wrap/);
   assert.match(css, /sun-message-actions/);
   assert.match(css, /sun-thinking-pulse/);
+});
+
+
+test("L’import local exige une revue explicite et ne met pas les fichiers dans le cache réseau", () => {
+  assert.match(ui, /sunDocumentFiles/);
+  assert.match(ui, /accept="\.md,\.markdown,\.txt,text\/markdown,text\/plain"/);
+  assert.match(ui, /sunLocalImportConfirmed/);
+  assert.match(ui, /stageLocalTextFiles/);
+  assert.match(ui, /addLocalDocuments\(pendingLocalImports, true\)/);
+  assert.match(ui, /clearLocalDocuments/);
+  assert.match(brain, /MAX_LOCAL_FILE_BYTES = 512 \* 1024/);
+  assert.match(brain, /new TextDecoder\("utf-8", \{ fatal: true \}\)/);
+  assert.match(brain, /localSensitiveMarkers/);
+  assert.match(brain, /Fichier local : /);
+  assert.match(brain, /localOnly: true/);
+  assert.doesNotMatch(sw, /knowledge\/local-only/);
+  assert.doesNotMatch(sw, /sunDocumentFiles|local-import-/);
 });
