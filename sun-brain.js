@@ -693,10 +693,13 @@
 
   function addLocalDocuments(candidates, confirmed) {
     if (confirmed !== true) {
-      throw new Error("Une vérification humaine explicite est requise avant l'indexation.");
+      throw new Error("Une confirmation humaine explicite est requise avant l'indexation.");
     }
     if (!Array.isArray(candidates) || !candidates.length) {
       throw new Error("Aucun document local préparé à indexer.");
+    }
+    if (candidates.some(candidate => !candidate || !stagedLocalDocuments.has(candidate))) {
+      throw new Error("Un document ne provient pas de la zone de préparation locale.");
     }
     let added = 0;
     let duplicates = 0;
