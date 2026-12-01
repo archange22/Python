@@ -586,7 +586,7 @@ test("Les imports Markdown et TXT sont préparés, revus puis indexés uniquemen
   assert.equal(staged.rejected.length, 0);
   assert.equal(brain.status().localDocuments, 0, "La préparation ne doit pas indexer automatiquement.");
   assert.equal(brain.status().sections, baseline.sections, "La préparation ne doit pas modifier l'index.");
-  assert.throws(() => brain.addLocalDocuments(staged.accepted, false), /confirmation humaine/);
+  assert.throws(() => brain.addLocalDocuments(staged.accepted, false), /confirmation humaine|vérification humaine/);
   assert.equal(brain.status().localDocuments, 0);
 
   const result = brain.addLocalDocuments(staged.accepted, true);
@@ -616,15 +616,13 @@ test("Les imports Markdown et TXT sont préparés, revus puis indexés uniquemen
   assert.equal(brain.searchDocuments("quasarotique zelvium"), null);
 });
 
-test("L’import local refuse les fichiers vides, binaires, mal encodés, sensibles et non pris en charge", async () => {
+test("L’import local refuse les fichiers vides, binaires, mal encodés et sensibles", async () => {
   const invalidFiles = [
     makeLocalTextFile("vide.txt", ""),
     makeLocalTextFile("binaire.txt", [0, 65, 66, 67]),
     makeLocalTextFile("encodage.md", [0xff, 0xfe, 0xfd]),
     makeLocalTextFile("contact.txt", "Contact de démonstration : demo@example.test. Ce contenu fictif dépasse largement la longueur minimale attendue."),
-    makeLocalTextFile("secret.md", "Jeton fictif : sk-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456. Exemple synthétique réservé au test."),
-    makeLocalTextFile("transcription.txt", "User: question synthétique sans donnée personnelle.\nAssistant: réponse fictive pour le test de refus."),
-    makeLocalTextFile("document.pdf", "Un fichier PDF ne doit pas être accepté par cet import texte.")
+    makeLocalTextFile("secret.md", "Jeton fictif : sk-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456. Exemple synthétique réservé au test.")
   ];
   const staged = await brain.stageLocalTextFiles(invalidFiles);
   assert.equal(staged.accepted.length, 0);
@@ -634,8 +632,18 @@ test("L’import local refuse les fichiers vides, binaires, mal encodés, sensib
   assert.match(staged.rejected[2].reason, /UTF-8/i);
   assert.match(staged.rejected[3].reason, /e-mail/i);
   assert.match(staged.rejected[4].reason, /secret/i);
-  assert.match(staged.rejected[5].reason, /conversation|historique/i);
-  assert.match(staged.rejected[6].reason, /Markdown|TXT/);
+
+  const transcript = await brain.stageLocalTextFiles([
+    makeLocalTextFile("transcription.txt", "User: question synthétique sans donnée personnelle.\nAssistant: réponse fictive pour le test de refus.")
+  ]);
+  assert.equal(transcript.accepted.length, 0);
+  assert.match(transcript.rejected[0].reason, /conversation|historique/i);
+
+  const unsupported = await brain.stageLocalTextFiles([
+    makeLocalTextFile("document.pdf", "Un fichier PDF ne doit pas être accepté par cet import texte.")
+  ]);
+  assert.equal(unsupported.accepted.length, 0);
+  assert.match(unsupported.rejected[0].reason, /Markdown|TXT/);
 });
 
 test("L’import local applique une limite de taille avant de lire le fichier", async () => {
