@@ -462,6 +462,267 @@
     return out;
   }
   let totalDocuments = paths.length;
+  let baseTotalDocuments = paths.length;
+  const localDocuments = new Map();
+  const localDocumentContents = new Set();
+  const stagedLocalDocuments = new WeakSet();
+  const MAX_LOCAL_IMPORT_FILES = 5;
+  const MAX_LOCAL_FILE_BYTES = 512 * 1024;
+  const MAX_LOCAL_BATCH_BYTES = 2 * 1024 * 1024;
+  const MAX_LOCAL_TEXT_CHARS = 500000;
+  let localImportSequence = 0;
+
+  function localSensitiveMarkers(text) {
+    const markers = [];
+    if (/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(text)) {
+      markers.push("adresse e-mail possible");
+    }
+    if (/\b(?:sk-[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})\b/.test(text) ||
+        /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(text)) {
+      markers.push("clé ou jeton ressemblant à un secret");
+    }
+    const phonePattern = /(?<!\w)(?:\+?\d[\d .()\/-]{7,}\d)(?!\w)/g;
+    for (const match of text.matchAll(phonePattern)) {
+      const digits = match[0].replace(/\D/g, "");
+      if (digits.length >= 9 && digits.length <= 15) {
+        markers.push("numéro de téléphone possible");
+        break;
+      }
+    }
+    return markers;
+  }
+
+  function safeLocalFilename(value) {
+    const name = String(value || "document")
+      .replace(/\\/g, "/")
+      .split("/")
+      .pop()
+      .replace(/[\u0000-\u001f<>:"|?*]/g, "_")
+      .trim()
+      .slice(0, 120);
+    if (!name || name === "." || name === "..") {
+      throw new Error("Nom de fichier invalide.");
+    }
+    return name;
+  }
+
+  function parseLocalMarkdown(text, filename, source) {
+    const lines = text.split(/\r?\n/);
+    let title = filename;
+    let heading = "Introduction";
+    let chapterHeading = "Introduction";
+    let buffer = [];
+    let pendingShort = [];
+    const output = [];
+
+    function flush() {
+      const body = clean(buffer.join("\n"));
+      buffer = [];
+      if (!body) return;
+      const item = {
+        title,
+        heading,
+        chapterHeading,
+        body,
+        path: source,
+        localOnly: true
+      };
+      if (body.length < 36) {
+        pendingShort.push(item);
+        return;
+      }
+      if (pendingShort.length) {
+        item.body = pendingShort.map(part => part.body).concat(item.body).join("\n\n");
+        item.heading = pendingShort[0].heading;
+        item.chapterHeading = pendingShort[0].chapterHeading;
+        pendingShort = [];
+      }
+      output.push(item);
+    }
+
+    lines.forEach(line => {
+      const match = line.match(/^(#{1,6})\s+(.+)$/);
+      if (match && match[1].length === 1) {
+        title = match[2].trim().slice(0, 180) || filename;
+        return;
+      }
+      if (match && match[1].length >= 2 && match[1].length <= 4) {
+        flush();
+        heading = match[2].trim().slice(0, 180) || "Section";
+        if (match[1].length === 2) chapterHeading = heading;
+        return;
+      }
+      if (match && match[1].length >= 5) {
+        buffer.push(match[2]);
+        return;
+      }
+      buffer.push(line);
+    });
+    flush();
+
+    if (pendingShort.length) {
+      if (output.length) {
+        output[output.length - 1].body += "\n\n" + pendingShort.map(part => part.body).join("\n\n");
+      } else {
+        const body = pendingShort.map(part => part.body).join("\n\n");
+        if (body.length >= 36) {
+          output.push({
+            title,
+            heading: pendingShort[0].heading,
+            chapterHeading: pendingShort[0].chapterHeading,
+            body,
+            path: source,
+            localOnly: true
+          });
+        }
+      }
+    }
+
+    if (!output.length) {
+      const body = clean(text);
+      if (body.length >= 36) {
+        output.push({
+          title,
+          heading: "Contenu",
+          chapterHeading: "Contenu",
+          body,
+          path: source,
+          localOnly: true
+        });
+      }
+    }
+    return output;
+  }
+
+  async function stageLocalTextFiles(files) {
+    const selected = Array.from(files || []);
+    const accepted = [];
+    const rejected = [];
+    let batchBytes = 0;
+
+    for (let index = 0; index < selected.length; index += 1) {
+      const file = selected[index];
+      let name = "document";
+      try {
+        name = safeLocalFilename(file && file.name);
+        if (index >= MAX_LOCAL_IMPORT_FILES) {
+          throw new Error("Limite de " + MAX_LOCAL_IMPORT_FILES + " fichiers par import.");
+        }
+        const extensionMatch = name.toLowerCase().match(/\.([a-z0-9]+)$/);
+        const extension = extensionMatch ? extensionMatch[1] : "";
+        if (extension !== "md" && extension !== "markdown" && extension !== "txt") {
+          throw new Error("Format refusé. Seuls Markdown (.md, .markdown) et TXT (.txt) sont acceptés.");
+        }
+        if (typeof file.size === "number" && file.size > MAX_LOCAL_FILE_BYTES) {
+          throw new Error("Fichier trop volumineux (maximum 512 Kio par fichier).");
+        }
+        if (!file || typeof file.arrayBuffer !== "function") {
+          throw new Error("Lecture locale du fichier indisponible.");
+        }
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        if (!bytes.length) throw new Error("Fichier vide.");
+        if (bytes.length > MAX_LOCAL_FILE_BYTES) {
+          throw new Error("Fichier trop volumineux (maximum 512 Kio par fichier).");
+        }
+        batchBytes += bytes.length;
+        if (batchBytes > MAX_LOCAL_BATCH_BYTES) {
+          throw new Error("Import trop volumineux (maximum 2 Mio par sélection).");
+        }
+        if (bytes.includes(0)) throw new Error("Contenu binaire détecté ; fichier texte refusé.");
+
+        let decoded;
+        try {
+          decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+        } catch (_) {
+          throw new Error("Encodage UTF-8 invalide. Convertis le fichier en UTF-8 puis réessaie.");
+        }
+        const text = decoded.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim();
+        if (!text) throw new Error("Fichier vide ou composé uniquement d'espaces.");
+        if (text.length > MAX_LOCAL_TEXT_CHARS) {
+          throw new Error("Texte trop volumineux (maximum 500 000 caractères).");
+        }
+        const sensitive = localSensitiveMarkers(text);
+        if (sensitive.length) {
+          throw new Error("Import refusé : " + sensitive.join(", ") + " détecté.");
+        }
+
+        const source = "Fichier local : " + name;
+        let parsed;
+        if (extension === "txt") {
+          const body = clean(text);
+          parsed = body.length >= 36 ? [{
+            title: name,
+            heading: "Contenu",
+            chapterHeading: "Contenu",
+            body,
+            path: source,
+            localOnly: true
+          }] : [];
+        } else {
+          parsed = parseLocalMarkdown(text, name, source);
+        }
+        if (!parsed.length) {
+          throw new Error("Aucun passage indexable : ajoute au moins 36 caractères de contenu lisible.");
+        }
+
+        const candidate = {
+          id: "local-import-" + (++localImportSequence),
+          name,
+          size: bytes.length,
+          format: extension,
+          text,
+          fingerprint: text,
+          sections: parsed
+        };
+        stagedLocalDocuments.add(candidate);
+        accepted.push(candidate);
+      } catch (error) {
+        rejected.push({
+          name,
+          reason: error && error.message ? error.message : "Lecture impossible."
+        });
+      }
+    }
+
+    return { accepted, rejected };
+  }
+
+  function addLocalDocuments(candidates, confirmed) {
+    if (confirmed !== true) {
+      throw new Error("Une vérification humaine explicite est requise avant l'indexation.");
+    }
+    if (!Array.isArray(candidates) || !candidates.length) {
+      throw new Error("Aucun document local préparé à indexer.");
+    }
+    let added = 0;
+    let duplicates = 0;
+    candidates.forEach(candidate => {
+      if (!candidate || !stagedLocalDocuments.has(candidate)) {
+        throw new Error("Document absent de la zone de préparation locale.");
+      }
+      stagedLocalDocuments.delete(candidate);
+      if (localDocumentContents.has(candidate.fingerprint)) {
+        duplicates += 1;
+        return;
+      }
+      localDocumentContents.add(candidate.fingerprint);
+      localDocuments.set(candidate.id, candidate);
+      sections.push(...candidate.sections);
+      added += 1;
+    });
+    totalDocuments = baseTotalDocuments + localDocuments.size;
+    buildSearchIndex();
+    return { added, duplicates, localDocuments: localDocuments.size };
+  }
+
+  function clearLocalDocuments() {
+    sections = sections.filter(section => !section.localOnly);
+    localDocuments.clear();
+    localDocumentContents.clear();
+    totalDocuments = baseTotalDocuments;
+    buildSearchIndex();
+    return status();
+  }
 
   function isVerifiedDocumentEntry(entry) {
     const nonEmpty = value => typeof value === "string" && value.trim().length > 0;
@@ -541,7 +802,8 @@
   const ready = (async () => {
     const importedPaths = await approvedDocumentPaths();
     const allPaths = Array.from(new Set(paths.concat(importedPaths)));
-    totalDocuments = allPaths.length;
+    baseTotalDocuments = allPaths.length;
+    totalDocuments = baseTotalDocuments;
     const groups = await Promise.all(allPaths.map(async path => {
       try {
         const response = await fetch("./" + path, { credentials: "same-origin" });
@@ -559,7 +821,13 @@
   })();
 
   function status() {
-    return { documents: loaded, total: totalDocuments, sections: sections.length, failed };
+    return {
+      documents: loaded + localDocuments.size,
+      total: totalDocuments,
+      sections: sections.length,
+      failed,
+      localDocuments: localDocuments.size
+    };
   }
 
   function recognizeTopic(query) {
@@ -1503,6 +1771,9 @@
   }
   window.SunBrain = {
     ready: () => ready,
+    stageLocalTextFiles,
+    addLocalDocuments,
+    clearLocalDocuments,
     reply,
     classifyIntent: classify,
     searchDocuments: query => retrieveDocs(query),
