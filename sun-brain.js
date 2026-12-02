@@ -775,7 +775,7 @@
     if (/\bdata-message-author-role\s*=/i.test(value) ||
         /(?:class|id)\s*=\s*["'][^"']*\b(?:chat-history|chat-message|chat-container|chat-log|conversation-history|conversation-list|message-list|message-row|transcript)\b[^"']*["']/i.test(value) ||
         /\b(?:chatgpt|claude|gemini)\s+(?:conversation|export|history)\b/i.test(value) ||
-        /\b(?:conversation|transcript|chat-history|historique-chat|discussion-export)\b/i.test(file) ||
+        /\b(?:conversations?|transcripts?|chat(?:s|-history|-export)?|historique(?:-chat)?|discussion-export)\b/i.test(file) ||
         roleAttributes || roleClasses || roleHeadings.length >= 2) {
       markers.push("structure HTML de conversation ou d'historique possible");
     }
