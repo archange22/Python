@@ -136,7 +136,8 @@ test("L'interface Sun 0.0.3 propose une recherche d'historique et des actions su
 
 test("L’import local exige une revue explicite et ne met pas les fichiers dans le cache réseau", () => {
   assert.match(ui, /sunDocumentFiles/);
-  assert.match(ui, /accept="\.md,\.markdown,\.txt,text\/markdown,text\/plain"/);
+  assert.match(ui, /accept="\.md,\.markdown,\.txt,\.html,\.htm,text\/markdown,text\/plain,text\/html"/);
+  assert.match(ui, /Markdown \/ TXT \/ HTML/);
   assert.match(ui, /sunLocalImportConfirmed/);
   assert.match(ui, /stageLocalTextFiles/);
   assert.match(ui, /addLocalDocuments\(pendingLocalImports, true\)/);

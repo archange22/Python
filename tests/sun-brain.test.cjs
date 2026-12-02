@@ -616,6 +616,100 @@ test("Les imports Markdown et TXT sont préparés, revus puis indexés uniquemen
   assert.equal(brain.searchDocuments("quasarotique zelvium"), null);
 });
 
+
+test("L’import HTML extrait les titres et le texte visible sans exécuter ni indexer le contenu actif", async () => {
+  const requestsBefore = requestedPaths.length;
+  const writesBefore = storageWrites;
+  const html = [
+    "<!doctype html>",
+    "<html><head><title>Guide &amp; Zéphyr</title><script>const hiddenScriptMarker = 'not-indexed-script';</script></head>",
+    "<body><main>",
+    "<h1>Principes documentaires</h1>",
+    "<p>Le mécanisme quasarotique classe les particules fictives selon leur fréquence de lumivex. Ce passage est uniquement synthétique et sert à vérifier l’extraction HTML.</p>",
+    "<h2>Section secondaire</h2>",
+    "<p>La méthode florivex compare les valeurs de zelvium dans un scénario fictif de test documentaire local.</p>",
+    "<div hidden>hiddenContentMarker</div>",
+    "<div aria-hidden='true'>ariaHiddenMarker</div>",
+    "<div style='display:none'>displayNoneMarker</div>",
+    "<svg><text>svgContentMarker</text></svg>",
+    "<iframe src='https://outside.invalid/frame'>iframeContentMarker</iframe>",
+    "<img src='https://outside.invalid/image.png' alt='image distante'>",
+    "</main></body></html>"
+  ].join("");
+  const staged = await brain.stageLocalTextFiles([makeLocalTextFile("guide.html", html)]);
+  assert.equal(staged.accepted.length, 1);
+  assert.equal(staged.rejected.length, 0);
+  const candidate = staged.accepted[0];
+  assert.equal(candidate.format, "html");
+  assert.match(candidate.sections[0].title, /Guide & Zéphyr/);
+  assert.ok(candidate.sections.some(section => section.heading === "Principes documentaires"));
+  assert.ok(candidate.sections.some(section => section.heading === "Section secondaire"));
+  const extracted = candidate.sections.map(section => section.body).join("\n");
+  assert.match(extracted, /quasarotique/);
+  assert.match(extracted, /florivex/);
+  for (const marker of [
+    "not-indexed-script", "hiddenContentMarker", "ariaHiddenMarker",
+    "displayNoneMarker", "svgContentMarker", "iframeContentMarker"
+  ]) {
+    assert.doesNotMatch(extracted, new RegExp(marker));
+  }
+
+  const added = brain.addLocalDocuments(staged.accepted, true);
+  assert.equal(added.added, 1);
+  const hit = brain.searchDocuments("quasarotique lumivex");
+  assert.ok(hit && hit.best);
+  assert.equal(hit.best.section.localOnly, true);
+  assert.equal(requestedPaths.length, requestsBefore, "L’extraction et la recherche HTML ne doivent déclencher aucun réseau.");
+  assert.equal(storageWrites, writesBefore, "Le document HTML ne doit pas être persisté.");
+  brain.clearLocalDocuments();
+});
+
+test("L’import HTML refuse les structures reconnaissables d’export de conversation", async () => {
+  const html = [
+    "<html><body>",
+    "<div class='chat-history'><div class='chat-message'>Contenu fictif de test suffisamment long pour dépasser le minimum.</div></div>",
+    "</body></html>"
+  ].join("");
+  const staged = await brain.stageLocalTextFiles([makeLocalTextFile("export.html", html)]);
+  assert.equal(staged.accepted.length, 0);
+  assert.equal(staged.rejected.length, 1);
+  assert.match(staged.rejected[0].reason, /conversation|historique/i);
+});
+
+test("L’import HTML refuse les transcriptions visibles même sans classe de conversation", async () => {
+  const html = [
+    "<html><body><main>",
+    "<p>User: question fictive sans donnée personnelle.</p>",
+    "<p>Assistant: réponse synthétique de test sans information réelle.</p>",
+    "</main></body></html>"
+  ].join("");
+  const staged = await brain.stageLocalTextFiles([makeLocalTextFile("transcription.html", html)]);
+  assert.equal(staged.accepted.length, 0);
+  assert.match(staged.rejected[0].reason, /conversation|historique/i);
+});
+
+test("L’import HTML refuse un document sans texte extractible et respecte la limite avant lecture", async () => {
+  const empty = await brain.stageLocalTextFiles([
+    makeLocalTextFile("vide.html", "<html><head><title>Vide</title></head><body><script>ignored()</script></body></html>")
+  ]);
+  assert.equal(empty.accepted.length, 0);
+  assert.match(empty.rejected[0].reason, /passage indexable/i);
+
+  let readAttempted = false;
+  const oversized = {
+    name: "volumineux.html",
+    size: 512 * 1024 + 1,
+    arrayBuffer: async () => {
+      readAttempted = true;
+      throw new Error("Le contenu ne doit pas être lu.");
+    }
+  };
+  const tooLarge = await brain.stageLocalTextFiles([oversized]);
+  assert.equal(tooLarge.accepted.length, 0);
+  assert.match(tooLarge.rejected[0].reason, /512 Kio/);
+  assert.equal(readAttempted, false);
+});
+
 test("L’import local refuse les fichiers vides, binaires, mal encodés et sensibles", async () => {
   const invalidFiles = [
     makeLocalTextFile("vide.txt", ""),

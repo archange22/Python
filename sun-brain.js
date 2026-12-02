@@ -598,6 +598,193 @@
     return output;
   }
 
+  function decodeLocalHtmlEntities(value) {
+    const named = {
+      amp: "&", lt: "<", gt: ">", quot: '"', apos: "'",
+      nbsp: " ", copy: "©", reg: "®", trade: "™", euro: "€",
+      ndash: "–", mdash: "—", hellip: "…", bull: "•",
+      lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”",
+      laquo: "«", raquo: "»", middot: "·", eacute: "é",
+      egrave: "è", ecirc: "ê", agrave: "à", acirc: "â",
+      ccedil: "ç", ocirc: "ô", ugrave: "ù", ucirc: "û",
+      icirc: "î", iuml: "ï", oelig: "œ", szlig: "ß"
+    };
+    return String(value).replace(/&(?:#(x[0-9a-f]{1,6}|[0-9]{1,7})|([a-z][a-z0-9]+));/gi,
+      (match, numeric, name) => {
+        if (numeric) {
+          const hexadecimal = /^x/i.test(numeric);
+          const point = Number.parseInt(hexadecimal ? numeric.slice(1) : numeric, hexadecimal ? 16 : 10);
+          if (!Number.isFinite(point) || point <= 0 || point > 0x10ffff ||
+              (point >= 0xd800 && point <= 0xdfff)) return "\ufffd";
+          try { return String.fromCodePoint(point); } catch (_) { return "\ufffd"; }
+        }
+        const decoded = named[String(name).toLowerCase()];
+        return typeof decoded === "string" ? decoded : match;
+      });
+  }
+
+  function findLocalHtmlTagEnd(source, start) {
+    let quote = "";
+    for (let index = start + 1; index < source.length; index += 1) {
+      const character = source[index];
+      if (quote) {
+        if (character === quote) quote = "";
+      } else if (character === '"' || character === "'") {
+        quote = character;
+      } else if (character === ">") {
+        return index;
+      }
+    }
+    return -1;
+  }
+
+  function extractLocalHtmlText(source) {
+    const blockedTags = new Set([
+      "script", "style", "template", "noscript", "svg", "math",
+      "iframe", "object", "embed", "form", "head", "canvas",
+      "video", "audio", "textarea", "select", "option"
+    ]);
+    const voidTags = new Set([
+      "area", "base", "br", "col", "embed", "hr", "img", "input",
+      "link", "meta", "param", "source", "track", "wbr"
+    ]);
+    const blockTags = new Set([
+      "address", "article", "aside", "blockquote", "dd", "div", "dl",
+      "dt", "figcaption", "figure", "footer", "header", "h1", "h2",
+      "h3", "h4", "h5", "h6", "li", "main", "ol", "p", "pre",
+      "section", "table", "tbody", "td", "tfoot", "th", "thead",
+      "tr", "ul"
+    ]);
+    const suppressed = [];
+    const hidden = [];
+    let output = "";
+    let cursor = 0;
+    const input = String(source || "");
+
+    function closeStack(stack, tag) {
+      const position = stack.lastIndexOf(tag);
+      if (position >= 0) stack.splice(position);
+    }
+
+    while (cursor < input.length) {
+      const opening = input.indexOf("<", cursor);
+      if (opening < 0) {
+        if (!suppressed.length && !hidden.length) output += input.slice(cursor);
+        break;
+      }
+      if (!suppressed.length && !hidden.length) output += input.slice(cursor, opening);
+
+      if (input.startsWith("<!--", opening)) {
+        const commentEnd = input.indexOf("-->", opening + 4);
+        cursor = commentEnd < 0 ? input.length : commentEnd + 3;
+        continue;
+      }
+      if (input.startsWith("<!", opening) || input.startsWith("<?", opening)) {
+        const declarationEnd = findLocalHtmlTagEnd(input, opening);
+        cursor = declarationEnd < 0 ? input.length : declarationEnd + 1;
+        continue;
+      }
+
+      const tagEnd = findLocalHtmlTagEnd(input, opening);
+      if (tagEnd < 0) {
+        if (!suppressed.length && !hidden.length) output += "<";
+        cursor = opening + 1;
+        continue;
+      }
+
+      const rawTag = input.slice(opening, tagEnd + 1);
+      const match = rawTag.match(/^<\s*(\/?)\s*([a-z][a-z0-9:-]*)\b([\s\S]*?)>$/i);
+      cursor = tagEnd + 1;
+      if (!match) {
+        if (!suppressed.length && !hidden.length) output += rawTag;
+        continue;
+      }
+
+      const closing = Boolean(match[1]);
+      const tag = match[2].toLowerCase();
+      const attributes = match[3] || "";
+      const selfClosing = /\/\s*$/.test(attributes) || voidTags.has(tag);
+
+      if (closing) {
+        if (suppressed.length) {
+          closeStack(suppressed, tag);
+          continue;
+        }
+        if (hidden.length) {
+          closeStack(hidden, tag);
+          continue;
+        }
+        if (blockTags.has(tag)) output += "\n";
+        continue;
+      }
+
+      if (suppressed.length) {
+        if (blockedTags.has(tag) && !selfClosing) suppressed.push(tag);
+        continue;
+      }
+      if (hidden.length) {
+        if (!selfClosing && (
+          /\shidden(?:\s|=|$)/i.test(attributes) ||
+          /\baria-hidden\s*=\s*(['"]?)true\1/i.test(attributes) ||
+          /style\s*=\s*(['"])[\s\S]*?(?:display\s*:\s*none|visibility\s*:\s*hidden)[\s\S]*?\1/i.test(attributes)
+        )) hidden.push(tag);
+        continue;
+      }
+      if (blockedTags.has(tag)) {
+        if (!selfClosing) suppressed.push(tag);
+        continue;
+      }
+
+      const isHidden =
+        /\shidden(?:\s|=|$)/i.test(attributes) ||
+        /\baria-hidden\s*=\s*(['"]?)true\1/i.test(attributes) ||
+        /style\s*=\s*(['"])[\s\S]*?(?:display\s*:\s*none|visibility\s*:\s*hidden)[\s\S]*?\1/i.test(attributes);
+      if (isHidden) {
+        if (!selfClosing) hidden.push(tag);
+        continue;
+      }
+
+      if (tag === "br" || tag === "hr") {
+        output += "\n";
+      } else if (tag === "li") {
+        output += "\n- ";
+      } else if (tag === "td" || tag === "th") {
+        output += " | ";
+      } else if (blockTags.has(tag)) {
+        output += /^h[1-6]$/.test(tag) ? "\n## " : "\n";
+      }
+    }
+
+    return decodeLocalHtmlEntities(output)
+      .replace(/\u00a0/g, " ")
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n[ \t]+/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
+  function localHtmlConversationMarkers(source) {
+    const value = String(source || "");
+    const markers = [];
+    if (/\bdata-message-author-role\s*=/i.test(value) ||
+        /(?:class|id)\s*=\s*["'][^"']*\b(?:chat-history|chat-message|chat-container|chat-log|conversation-history|conversation-list|message-list|message-row|transcript)\b[^"']*["']/i.test(value) ||
+        /\b(?:chatgpt|claude|gemini)\s+(?:conversation|export|history)\b/i.test(value)) {
+      markers.push("structure HTML de conversation ou d'historique possible");
+    }
+    return markers;
+  }
+
+  function parseLocalHtml(text, filename, source) {
+    const titleMatch = String(text).match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i);
+    const headingMatch = String(text).match(/<h1\b[^>]*>([\s\S]*?)<\/h1\s*>/i);
+    const titleSource = titleMatch ? titleMatch[1] : (headingMatch ? headingMatch[1] : "");
+    const title = clean(extractLocalHtmlText(titleSource).replace(/<[^>]*>/g, " "))
+      .slice(0, 180) || filename;
+    const body = extractLocalHtmlText(text);
+    if (!body) return [];
+    return parseLocalMarkdown("# " + title + "\n\n" + body, filename, source);
+  }
+
   async function stageLocalTextFiles(files) {
     const selected = Array.from(files || []);
     const accepted = [];
@@ -614,8 +801,8 @@
         }
         const extensionMatch = name.toLowerCase().match(/\.([a-z0-9]+)$/);
         const extension = extensionMatch ? extensionMatch[1] : "";
-        if (extension !== "md" && extension !== "markdown" && extension !== "txt") {
-          throw new Error("Format refusé. Seuls Markdown (.md, .markdown) et TXT (.txt) sont acceptés.");
+        if (!["md", "markdown", "txt", "html", "htm"].includes(extension)) {
+          throw new Error("Format refusé. Seuls Markdown (.md, .markdown), TXT (.txt) et HTML (.html, .htm) sont acceptés.");
         }
         if (typeof file.size === "number" && file.size > MAX_LOCAL_FILE_BYTES) {
           throw new Error("Fichier trop volumineux (maximum 512 Kio par fichier).");
@@ -662,6 +849,17 @@
             path: source,
             localOnly: true
           }] : [];
+        } else if (extension === "html" || extension === "htm") {
+          const conversationMarkers = localHtmlConversationMarkers(text);
+          if (conversationMarkers.length) {
+            throw new Error("Import refusé : " + conversationMarkers.join(", ") + ".");
+          }
+          const visibleText = extractLocalHtmlText(text);
+          const visibleSensitive = localSensitiveMarkers(visibleText);
+          if (visibleSensitive.length) {
+            throw new Error("Import refusé : " + visibleSensitive.join(", ") + " détecté dans le texte HTML extrait.");
+          }
+          parsed = parseLocalHtml(text, name, source);
         } else {
           parsed = parseLocalMarkdown(text, name, source);
         }

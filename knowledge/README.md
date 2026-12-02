@@ -29,3 +29,10 @@ Sun Brain peut préparer des fichiers .md, .markdown et .txt sélectionnés expl
 Les passages restent en mémoire vive pendant la session. Ils ne sont pas écrits dans knowledge/catalog.json, dans localStorage ou dans le cache du Service Worker, et ne sont pas envoyés au réseau. L'indexation exige une confirmation humaine après examen de chaque aperçu. Cette détection automatique est une précaution, pas une garantie d'absence de données personnelles : l'utilisateur doit contrôler le contenu et les droits d'utilisation. Un rechargement de la page retire les documents temporaires.
 
 Cet import local ne vaut pas approbation pour publication. Un document destiné au corpus partagé doit suivre une procédure distincte de provenance, de licence et de validation.
+
+
+## Import local HTML
+
+L'import local accepte aussi les fichiers .html et .htm (limites identiques à Markdown/TXT). L'extraction utilise un tokenizer JavaScript sans DOMParser, sans chargement de ressources et sans requête réseau. Les scripts, styles, modèles, SVG, médias intégrés, formulaires, iframes, éléments cachés et commentaires sont exclus ; les titres et blocs de texte sont conservés autant que possible.
+
+Les marqueurs structurels courants d'exports de conversation et les transcriptions visibles sont refusés. Cette détection reste heuristique : elle ne garantit pas qu'un HTML ne contient aucune donnée privée. Les fichiers HTML doivent être sélectionnés explicitement, examinés avant indexation et ne doivent jamais provenir d'un export de conversations. L'index reste temporaire en mémoire et n'est pas publié dans le registre documentaire.
