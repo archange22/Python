@@ -764,12 +764,19 @@
       .trim();
   }
 
-  function localHtmlConversationMarkers(source) {
+  function localHtmlConversationMarkers(source, visibleText, filename) {
     const value = String(source || "");
+    const visible = String(visibleText || "");
+    const file = String(filename || "");
+    const roleHeadings = visible.match(/^\s*(?:#{1,6}\s*)?(?:user|assistant|system|human|ai|chatgpt|claude|gemini)\s*$/gim) || [];
+    const roleAttributes = /\b(?:data-message-author-role|data-message-role|data-role)\s*=\s*["'](?:user|assistant|system|human|ai)["']/i.test(value);
+    const roleClasses = /(?:class|id)\s*=\s*["'][^"']*\b(?:user|assistant|system|human|ai)\b[^"']*\bmessage\b[^"']*["']/i.test(value);
     const markers = [];
     if (/\bdata-message-author-role\s*=/i.test(value) ||
         /(?:class|id)\s*=\s*["'][^"']*\b(?:chat-history|chat-message|chat-container|chat-log|conversation-history|conversation-list|message-list|message-row|transcript)\b[^"']*["']/i.test(value) ||
-        /\b(?:chatgpt|claude|gemini)\s+(?:conversation|export|history)\b/i.test(value)) {
+        /\b(?:chatgpt|claude|gemini)\s+(?:conversation|export|history)\b/i.test(value) ||
+        /\b(?:conversation|transcript|chat-history|historique-chat|discussion-export)\b/i.test(file) ||
+        roleAttributes || roleClasses || roleHeadings.length >= 2) {
       markers.push("structure HTML de conversation ou d'historique possible");
     }
     return markers;
@@ -851,11 +858,11 @@
             localOnly: true
           }] : [];
         } else if (extension === "html" || extension === "htm") {
-          const conversationMarkers = localHtmlConversationMarkers(text);
+          const visibleText = extractLocalHtmlText(text);
+          const conversationMarkers = localHtmlConversationMarkers(text, visibleText, name);
           if (conversationMarkers.length) {
             throw new Error("Import refusé : " + conversationMarkers.join(", ") + ".");
           }
-          const visibleText = extractLocalHtmlText(text);
           const visibleSensitive = localSensitiveMarkers(visibleText);
           if (visibleSensitive.length) {
             throw new Error("Import refusé : " + visibleSensitive.join(", ") + " détecté dans le texte HTML extrait.");

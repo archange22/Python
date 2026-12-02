@@ -677,6 +677,26 @@ test("L’import HTML refuse les structures reconnaissables d’export de conver
   assert.match(staged.rejected[0].reason, /conversation|historique/i);
 });
 
+
+test("L’import HTML refuse aussi les noms de fichiers et les titres de rôles typiques d’un export", async () => {
+  const byFilename = await brain.stageLocalTextFiles([
+    makeLocalTextFile("conversations.html", "<html><body><p>Contenu fictif de test suffisamment long pour être indexable.</p></body></html>")
+  ]);
+  assert.equal(byFilename.accepted.length, 0);
+  assert.match(byFilename.rejected[0].reason, /conversation|historique/i);
+
+  const byRoles = await brain.stageLocalTextFiles([
+    makeLocalTextFile("document.html", [
+      "<html><body><main>",
+      "<h2>User</h2><p>Question entièrement fictive destinée au test.</p>",
+      "<h2>Assistant</h2><p>Réponse fictive suffisamment longue pour être indexable.</p>",
+      "</main></body></html>"
+    ].join(""))
+  ]);
+  assert.equal(byRoles.accepted.length, 0);
+  assert.match(byRoles.rejected[0].reason, /conversation|historique/i);
+});
+
 test("L’import HTML refuse les transcriptions visibles même sans classe de conversation", async () => {
   const html = [
     "<html><body><main>",

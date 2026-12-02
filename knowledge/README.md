@@ -33,6 +33,6 @@ Cet import local ne vaut pas approbation pour publication. Un document destiné 
 
 ## Import local HTML
 
-L'import local accepte aussi les fichiers .html et .htm (limites identiques à Markdown/TXT). L'extraction utilise un tokenizer JavaScript sans DOMParser, sans chargement de ressources et sans requête réseau. Les scripts, styles, modèles, SVG, médias intégrés, formulaires, iframes, éléments cachés et commentaires sont exclus ; les titres et blocs de texte sont conservés autant que possible.
+L'import local accepte aussi les fichiers .html et .htm (limites identiques à Markdown/TXT). L'extraction utilise un tokenizer JavaScript sans DOMParser, sans chargement de ressources et sans requête réseau. Les scripts, styles, modèles, SVG, médias intégrés, formulaires, iframes, commentaires et éléments portant hidden, aria-hidden=true ou un style inline display:none/visibility:hidden sont exclus ; les titres et blocs de texte sont conservés autant que possible.
 
 Les marqueurs structurels courants d'exports de conversation et les transcriptions visibles sont refusés. Cette détection reste heuristique : elle ne garantit pas qu'un HTML ne contient aucune donnée privée. Les fichiers HTML doivent être sélectionnés explicitement, examinés avant indexation et ne doivent jamais provenir d'un export de conversations. L'index reste temporaire en mémoire et n'est pas publié dans le registre documentaire.
