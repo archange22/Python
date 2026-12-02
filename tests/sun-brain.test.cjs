@@ -628,7 +628,7 @@ test("L’import HTML extrait les titres et le texte visible sans exécuter ni i
     "<p>Le mécanisme quasarotique classe les particules fictives selon leur fréquence de lumivex. Ce passage est uniquement synthétique et sert à vérifier l’extraction HTML.</p>",
     "<h2>Section secondaire</h2>",
     "<p>La méthode florivex compare les valeurs de zelvium dans un scénario fictif de test documentaire local.</p>",
-    "<div hidden>hiddenContentMarker</div>",
+    "<div hidden>hiddenContentMarker<div>nestedHiddenMarker</div>tailHiddenMarker</div>",
     "<div aria-hidden='true'>ariaHiddenMarker</div>",
     "<div style='display:none'>displayNoneMarker</div>",
     "<svg><text>svgContentMarker</text></svg>",
@@ -648,8 +648,9 @@ test("L’import HTML extrait les titres et le texte visible sans exécuter ni i
   assert.match(extracted, /quasarotique/);
   assert.match(extracted, /florivex/);
   for (const marker of [
-    "not-indexed-script", "hiddenContentMarker", "ariaHiddenMarker",
-    "displayNoneMarker", "svgContentMarker", "iframeContentMarker"
+    "not-indexed-script", "hiddenContentMarker", "nestedHiddenMarker",
+    "tailHiddenMarker", "ariaHiddenMarker", "displayNoneMarker",
+    "svgContentMarker", "iframeContentMarker"
   ]) {
     assert.doesNotMatch(extracted, new RegExp(marker));
   }

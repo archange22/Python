@@ -666,6 +666,14 @@
       if (position >= 0) stack.splice(position);
     }
 
+    function hasHiddenAttributes(attributes) {
+      const styleMatch = attributes.match(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      const style = styleMatch ? (styleMatch[1] || styleMatch[2] || styleMatch[3] || "") : "";
+      return /\shidden(?:\s|=|$)/i.test(attributes) ||
+        /\baria-hidden\s*=\s*(['"]?)true\1/i.test(attributes) ||
+        /(?:display\s*:\s*none|visibility\s*:\s*hidden)/i.test(style);
+    }
+
     while (cursor < input.length) {
       const opening = input.indexOf("<", cursor);
       if (opening < 0) {
@@ -719,15 +727,11 @@
       }
 
       if (suppressed.length) {
-        if (blockedTags.has(tag) && !selfClosing) suppressed.push(tag);
+        if (!selfClosing) suppressed.push(tag);
         continue;
       }
       if (hidden.length) {
-        if (!selfClosing && (
-          /\shidden(?:\s|=|$)/i.test(attributes) ||
-          /\baria-hidden\s*=\s*(['"]?)true\1/i.test(attributes) ||
-          /style\s*=\s*(['"])[\s\S]*?(?:display\s*:\s*none|visibility\s*:\s*hidden)[\s\S]*?\1/i.test(attributes)
-        )) hidden.push(tag);
+        if (!selfClosing) hidden.push(tag);
         continue;
       }
       if (blockedTags.has(tag)) {
@@ -735,10 +739,7 @@
         continue;
       }
 
-      const isHidden =
-        /\shidden(?:\s|=|$)/i.test(attributes) ||
-        /\baria-hidden\s*=\s*(['"]?)true\1/i.test(attributes) ||
-        /style\s*=\s*(['"])[\s\S]*?(?:display\s*:\s*none|visibility\s*:\s*hidden)[\s\S]*?\1/i.test(attributes);
+      const isHidden = hasHiddenAttributes(attributes);
       if (isHidden) {
         if (!selfClosing) hidden.push(tag);
         continue;
