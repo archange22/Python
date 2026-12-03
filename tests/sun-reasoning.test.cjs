@@ -1,0 +1,125 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { test } = require("node:test");
+
+const ROOT = path.resolve(__dirname, "..");
+function loadModule(file, targetName) {
+  const window = {};
+  const source = fs.readFileSync(path.join(ROOT, file), "utf8");
+  vm.runInNewContext(source, { window }, { filename: file, timeout: 10000 });
+  return window[targetName];
+}
+
+test("La mémoire nettoie les tours périmés et résout les demandes de suivi", () => {
+  let now = 2_000_000_000_000;
+  const memory = loadModule("sun-memory.js", "SunMemory").create({
+    now: () => now,
+    ttlMs: 12 * 60 * 60 * 1000
+  });
+  const history = [
+    { role: "user", content: "Explique les fractions.", createdAt: now - 1000 },
+    { role: "assistant", content: "Une fraction représente un quotient.", createdAt: now - 900 },
+    { role: "user", content: "Donne un exemple.", createdAt: now - 800 },
+    { role: "user", content: "Ancien message", createdAt: now - 48 * 60 * 60 * 1000 },
+    { role: "assistant", content: "Message futur invalide", createdAt: now + 60 * 60 * 1000 }
+  ];
+  const cleaned = memory.clean(history);
+  assert.equal(cleaned.length, 3);
+  const context = memory.resolve("Donne un exemple.", history);
+  assert.equal(context.used, true);
+  assert.match(context.query, /Explique les fractions/);
+  assert.match(context.query, /Donne un exemple/);
+  assert.ok(context.summary.length > 0);
+  now += 1;
+  assert.equal(memory.limits.maxChars, 12000);
+});
+
+test("La mémoire persistante n'enregistre que les notes explicitement demandées et permet l'oubli", () => {
+  const values = new Map();
+  const storage = {
+    getItem: key => values.has(key) ? values.get(key) : null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: key => values.delete(key)
+  };
+  const Memory = loadModule("sun-memory.js", "SunMemory");
+  const memory = Memory.create({ storage, now: () => 123456 });
+  const saved = memory.remember("Préférence de réponse : explication en français avec un exemple.", { category: "préférence" });
+  assert.equal(saved.saved, true);
+  assert.equal(memory.list().length, 1);
+  assert.equal(memory.recall("réponse français", { limit: 2 }).length, 1);
+  assert.equal(memory.remember("Mot de passe : secret123").reason, "sensitive-content");
+  assert.equal(memory.forget(saved.id), true);
+  assert.equal(memory.list().length, 0);
+  assert.equal(values.size, 0);
+});
+
+test("Le classement des preuves écarte les entrées sans source, les doublons et mesure la pertinence", () => {
+  const Evidence = loadModule("sun-evidence.js", "SunEvidence");
+  const ranked = Evidence.rank("fraction dénominateur quotient", [
+    {
+      sentence: "Une fraction représente un quotient entre deux nombres avec un dénominateur non nul.",
+      score: 8,
+      section: { path: "knowledge/french-math-foundations.md", heading: "Fractions et nombres décimaux" }
+    },
+    {
+      sentence: "Une fraction représente un quotient entre deux nombres avec un dénominateur non nul.",
+      score: 7,
+      section: { path: "knowledge/french-math-foundations.md", heading: "Fractions et nombres décimaux" }
+    },
+    {
+      sentence: "Une équation est une égalité qui contient une inconnue.",
+      score: 5,
+      section: { path: "courses/mathematiques.md", heading: "Équations" }
+    },
+    { sentence: "Ce passage n'a aucune référence documentaire et ne doit pas être utilisé." }
+  ]);
+  assert.ok(ranked.selected.length >= 1);
+  assert.equal(ranked.selected[0].provenance, "knowledge/french-math-foundations.md");
+  assert.ok(ranked.selected[0].evidenceCoverage > 0.6);
+  assert.ok(ranked.rejected.some(item => item.reason === "missing-provenance"));
+  assert.ok(ranked.rejected.some(item => item.reason === "duplicate"));
+  assert.ok(ranked.diagnostics.sources >= 1);
+});
+
+test("Le générateur répond à partir de preuves sourcées et s'abstient sans provenance", () => {
+  const Response = loadModule("sun-response.js", "SunResponse");
+  const empty = Response.generate({ query: "question inconnue", evidence: [] });
+  assert.equal(empty.accepted, false);
+  const unsupported = Response.generate({
+    query: "question",
+    evidence: [{ sentence: "Une phrase sans référence documentaire ne doit pas suffire à répondre." }]
+  });
+  assert.equal(unsupported.accepted, false);
+  const single = Response.generate({
+    query: "fraction",
+    type: "definition",
+    evidence: [{
+      sentence: "Une fraction représente un quotient entre deux nombres.",
+      section: { path: "knowledge/french-math-foundations.md" }
+    }]
+  });
+  assert.equal(single.accepted, true);
+  assert.match(single.answer, /En clair/);
+  assert.match(single.answer, /Source : knowledge\/french-math-foundations\.md/);
+  const multiple = Response.generate({
+    query: "fraction",
+    evidence: [
+      { sentence: "Une fraction représente un quotient entre deux nombres.", section: { path: "knowledge/french-math-foundations.md" } },
+      { sentence: "Le dénominateur indique en combien de parts égales l'unité est partagée.", section: { path: "courses/mathematiques.md" } }
+    ]
+  });
+  assert.match(multiple.answer, /Sources :/);
+});
+
+test("Le corpus est prioritairement français et couvre les principaux domaines mathématiques", () => {
+  const corpus = fs.readFileSync(path.join(ROOT, "knowledge/french-math-foundations.md"), "utf8");
+  const words = corpus.trim().split(/\s+/).length;
+  assert.ok(words >= 5000, "Le premier corpus doit contenir au moins 5 000 mots.");
+  for (const term of ["Langue prioritaire : français", "Fractions et nombres décimaux", "équations", "Géométrie plane", "Probabilités", "Expressions françaises"]) {
+    assert.ok(corpus.includes(term), "Terme absent du corpus : " + term);
+  }
+});
