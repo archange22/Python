@@ -55,7 +55,8 @@ const DOCUMENTS = [
   "knowledge/ia-foundations.md",
   "knowledge/web-practices.md",
   "knowledge/discord-development.md",
-  "knowledge/security-and-privacy.md"
+  "knowledge/security-and-privacy.md",
+  "knowledge/french-math-foundations.md"
 ];
 
 const values = new Map();
@@ -826,4 +827,13 @@ test("Le générateur autonome refuse les preuves absentes et cite les preuves s
   assert.equal(generated.accepted, true);
   assert.match(generated.answer, /boucle while répète/);
   assert.match(generated.answer, /courses\/python\/lesson-06\.md/);
+});
+
+
+test("Sun indexe le corpus français et reconnaît les demandes mathématiques", () => {
+  const result = brain.searchDocuments("comment calculer un pourcentage");
+  assert.ok(result && result.best, "Le corpus mathématique doit fournir une preuve.");
+  assert.equal(result.best.section.path, "knowledge/french-math-foundations.md");
+  assert.equal(brain.recognizeTopic("comment calculer un pourcentage").subjectId, "math");
+  assert.equal(brain.recognizeTopic("explique la grammaire française").subjectId, "language");
 });
