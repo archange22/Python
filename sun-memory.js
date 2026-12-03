@@ -158,6 +158,17 @@
       return facts.length !== before;
     }
 
+    function forgetMatching(value) {
+      const needle = normalize(value);
+      if (!needle) return 0;
+      const matches = facts.filter(item => {
+        const text = normalize(item.text);
+        return text.includes(needle) || needle.includes(text);
+      });
+      matches.forEach(item => forget(item.id));
+      return matches.length;
+    }
+
     function clear() {
       facts = [];
       if (storage && typeof storage.removeItem === "function") {
@@ -174,6 +185,7 @@
       remember,
       recall,
       forget,
+      forgetMatching,
       clear,
       list: () => facts.map(item => ({ ...item })),
       limits: { maxMessages, maxChars: MAX_CONTEXT_CHARS, ttlMs: ttl, maxFacts: MAX_FACTS, maxFactChars: MAX_FACT_CHARS }
