@@ -5,12 +5,16 @@ on:
     branches: [main]
     paths:
       - "sun-brain.js"
+      - "sun-memory.js"
+      - "sun-evidence.js"
+      - "sun-response.js"
       - "sun-ia.js"
       - "sun-ia.css"
       - "app.js"
       - "index.html"
       - "tests/sun-ui.test.cjs"
       - "tests/sun-brain.test.cjs"
+      - "tests/sun-reasoning.test.cjs"
       - "courses/**/*.md"
       - "knowledge/**/*.md"
       - "knowledge/**/*.json"
@@ -23,12 +27,16 @@ on:
   pull_request:
     paths:
       - "sun-brain.js"
+      - "sun-memory.js"
+      - "sun-evidence.js"
+      - "sun-response.js"
       - "sun-ia.js"
       - "sun-ia.css"
       - "app.js"
       - "index.html"
       - "tests/sun-ui.test.cjs"
       - "tests/sun-brain.test.cjs"
+      - "tests/sun-reasoning.test.cjs"
       - "courses/**/*.md"
       - "knowledge/**/*.md"
       - "knowledge/**/*.json"
@@ -69,8 +77,11 @@ jobs:
         run: python -m unittest discover -s tests -p "test_pdf_ingestion.py"
       - name: Check frontend JavaScript syntax
         run: |
+          node --check sun-memory.js
+          node --check sun-evidence.js
+          node --check sun-response.js
           node --check sun-brain.js
           node --check sun-ia.js
           node --check app.js
       - name: Run Sun Brain and interface regression tests
-        run: node --test tests/sun-brain.test.cjs tests/sun-ui.test.cjs
+        run: node --test tests/sun-brain.test.cjs tests/sun-ui.test.cjs tests/sun-reasoning.test.cjs
