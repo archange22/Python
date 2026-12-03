@@ -155,7 +155,7 @@ function createBrain() {
   const memorySource = fs.readFileSync(path.join(ROOT, "sun-memory.js"), "utf8");
   const evidenceSource = fs.readFileSync(path.join(ROOT, "sun-evidence.js"), "utf8");
   const responseSource = fs.readFileSync(path.join(ROOT, "sun-response.js"), "utf8");
-  const window = {};
+  const window = { localStorage };
   const sandbox = { window, localStorage, fetch: localFetch, URL, TextDecoder };
   vm.runInNewContext(understandingSource, sandbox, {
     filename: "sun-understanding.js",
@@ -836,4 +836,22 @@ test("Sun indexe le corpus français et reconnaît les demandes mathématiques",
   assert.equal(result.best.section.path, "knowledge/french-math-foundations.md");
   assert.equal(brain.recognizeTopic("comment calculer un pourcentage").subjectId, "math");
   assert.equal(brain.recognizeTopic("explique la grammaire française").subjectId, "language");
+});
+
+
+test("Sun comprend les commandes françaises explicites pour mémoriser et oublier", async () => {
+  const saved = await brain.reply("Mémorise que je préfère les explications en français.");
+  assert.match(saved, /enregistré/i);
+  assert.equal(brain.listContextMemories().length, 1);
+
+  const recalled = await brain.reply("Quelles notes as-tu mémorisées ?");
+  assert.match(recalled, /je préfère les explications en français/i);
+
+  const forgotten = await brain.reply("Oublie la note je préfère les explications en français.");
+  assert.match(forgotten, /oublié/i);
+  assert.equal(brain.listContextMemories().length, 0);
+
+  const sensitive = await brain.reply("Mémorise que mon mot de passe est exemple123.");
+  assert.match(sensitive, /n’enregistre pas/i);
+  assert.equal(brain.listContextMemories().length, 0);
 });
