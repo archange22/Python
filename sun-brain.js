@@ -1678,7 +1678,7 @@
       : type === "example"
         ? "Voici l’idée illustrée par les cours : " + chosen[0].sentence
         : "Voici l’explication que je peux construire à partir des cours : " + chosen[0].sentence;
-    if (!chosen.length && generated && generated.accepted) answer = generated.answer;
+    if (generated && !generated.accepted) return generated.answer;
 
     const resultHeading = result.best && result.best.section.heading;
     const queryTerms = getQueryTerms(query).base;
@@ -1853,6 +1853,7 @@
     classifyIntent: classify,
     searchDocuments: query => retrieveDocs(query),
     manageContext: (message, history) => memoryEngine ? memoryEngine.resolve(message, history) : { query: buildContextQuery(message, history), used: false },
+    createContextManager: options => window.SunMemory ? window.SunMemory.create(options) : null,
     rankEvidence: (query, items, options) => evidenceEngine ? evidenceEngine.rank(query, items, options) : { selected: items || [], rejected: [], diagnostics: null },
     generateFromEvidence: (query, type, evidence) => responseEngine ? responseEngine.generate({ query, type, evidence }) : null,
     recognizeTopic,
