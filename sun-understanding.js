@@ -77,6 +77,7 @@
   }
   function questionType(text) {
     const s=normalize(text);
+    if (/^(je|tu|il|elle|on|nous|vous)\b.*\bne\b.*\bpas\b/.test(s) && !/[?？]\s*$/.test(String(text).trim())) return "unknown";
     if(/\b(difference|comparer|compare|comparaison|versus|vs)\b/.test(s)||/\bentre\b.+\bet\b/.test(s)) return "comparison";
     if(/\b(ce est quoi|qu est ce que|definition|definis|signifie|que signifie|qui est)\b/.test(s)) return "definition";
     if(/\b(exemple|illustre|illustrer|montre moi|cas concret|donne le code)\b/.test(s)) return "example";
@@ -86,7 +87,7 @@
     if(/\b(avis|opinion|conseil)\b/.test(s)) return "opinion";
     if(/\b(ne fonctionne pas|marche pas|erreur|bug|bloque|impossible|probleme)\b/.test(s)) return "troubleshooting";
     if(/\b(comment|explique|expliquer|fonctionne|fonctionner)\b/.test(s)) {
-      if(/\b(creer|construire|installer|utiliser|preparer|securiser|proteger|corriger|resoudre|programmer|developper|coder|ecrire|rediger|organiser|planifier|depanner|ouvrir|extraire|verifier|executer|tester|ajouter|modifier|gerer|entrainer)\b/.test(s)) return "procedure";
+      if(/\b(creer|construire|faire|installer|utiliser|preparer|securiser|proteger|corriger|resoudre|programmer|developper|coder|ecrire|rediger|organiser|planifier|depanner|ouvrir|extraire|verifier|executer|tester|ajouter|modifier|gerer|entrainer)\b/.test(s)) return "procedure";
       return "explanation";
     }
     return /[?？]\s*$/.test(String(text).trim()) ? "explanation" : "unknown";
