@@ -1673,13 +1673,14 @@
     }
 
     const generated = responseEngine ? responseEngine.generate({ query, type, evidence: chosen }) : null;
-    let answer = type === "definition"
-      ? "En clair : " + chosen[0].sentence
-      : type === "example"
-        ? "Voici l’idée illustrée par les cours : " + chosen[0].sentence
-        : "Voici l’explication que je peux construire à partir des cours : " + chosen[0].sentence;
     if (generated && !generated.accepted) return generated.answer;
-
+    let answer = generated && generated.accepted
+      ? generated.answer.split("\n\nSources : ")[0]
+      : type === "definition"
+        ? "En clair : " + chosen[0].sentence
+        : type === "example"
+          ? "Voici l’idée illustrée par les cours : " + chosen[0].sentence
+          : "Voici l’explication que je peux construire à partir des cours : " + chosen[0].sentence;
     const resultHeading = result.best && result.best.section.heading;
     const queryTerms = getQueryTerms(query).base;
     const headingTokens = resultHeading ? tokenizeField(resultHeading) : [];
