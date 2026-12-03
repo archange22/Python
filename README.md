@@ -93,3 +93,15 @@ archangekouaho@gmail.com
 ## Site
 
 https://archange22.github.io/Python/
+
+### Architecture de raisonnement de Sun IA — 1.0.0
+
+Le moteur de réponse s'appuie désormais sur trois modules locaux complémentaires :
+
+- **Mémoire et contexte (sun-memory.js)** : nettoyage de l'historique transmis par la conversation, fenêtre bornée à 8 tours, limite de contenu, expiration des messages anciens (6 heures par défaut) et résolution des demandes de suivi à partir du dernier message utilisateur pertinent. L'historique persistant reste celui de la conversation locale dans l'application ; ce module ne transforme pas les échanges en données d'entraînement.
+- **Sélection des preuves (sun-evidence.js)** : classement lexical des passages, couverture de la question, correspondance des titres, provenance des fichiers, suppression des doublons et rejet des éléments trop faibles.
+- **Génération contrôlée (sun-response.js)** : construction d'une réponse à partir de passages sourcés, avec refus explicite lorsque les preuves ou leur provenance sont absentes.
+
+sun-brain.js orchestre ces modules. Le moteur conserve des compositions spécialisées existantes pour les définitions, comparaisons, exemples et procédures ; le nouveau générateur fournit un contrôle de cohérence fondé sur les preuves et une API de génération testable. Il ne s'agit pas d'un LLM généraliste et aucun entraînement sur les conversations privées n'est effectué.
+
+Les tests couvrent l'expiration et les limites du contexte, le classement des preuves, la déduplication, la provenance et l'abstention en l'absence de preuves.
