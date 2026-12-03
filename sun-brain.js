@@ -243,7 +243,7 @@
     samples.push({ active, y });
   }));
 
-  const MODEL_CACHE_KEY = "sun-ia-neural-model-v3";
+  const MODEL_CACHE_KEY = "sun-ia-neural-model-v4";
   const modelSignature = JSON.stringify(data) + "|" + vocab.join("|");
 
   function rand(seed) {
@@ -310,7 +310,7 @@
   }
 
   function validNetwork(saved) {
-    return !!(saved && saved.version === 3 && saved.signature === modelSignature &&
+    return !!(saved && saved.version === 4 && saved.signature === modelSignature &&
       saved.hidden === 24 && Array.isArray(saved.w1) && saved.w1.length === 24 &&
       saved.w1.every(row => Array.isArray(row) && row.length === vocab.length) &&
       Array.isArray(saved.b1) && saved.b1.length === 24 &&
@@ -325,7 +325,7 @@
       if (validNetwork(saved)) return saved;
     } catch (_) {}
     const trained = trainNetwork();
-    const model = { version: 3, signature: modelSignature, ...trained };
+    const model = { version: 4, signature: modelSignature, ...trained };
     try { localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify(model)); } catch (_) {}
     return model;
   }
@@ -337,23 +337,56 @@
   const w2 = network.w2;
   const b2 = network.b2;
 
+  // Heuristic confidence calibration: soften logits, then account for lexical evidence
+  // and separation between the best and second-best classes. Held-out calibration metrics
+  // (ECE/Brier) are still required before treating these values as probabilities.
+  const CLASSIFIER_TEMPERATURE = 1.7;
+  const CONTENT_STOP_WORDS = new Set(
+    "a au aux avec ce ces cette dans de des du elle en et eux il je la le les leur lui ma mais me mes moi mon ne nos notre nous on ou par pas pour qu que quelle quelles quels qui sa sans se ses son sur ta te tes toi ton tu un une vos votre vous y est sont comme comment explique expliquer aide donne faire fais fait".split(" ")
+  );
+
   function classify(s) {
+    const normalized = norm(s);
+    const tokens = normalized.split(" ").filter(token =>
+      token.length >= 2 && !CONTENT_STOP_WORDS.has(token)
+    );
+    const knownTokens = tokens.filter(token => index.has("w:" + token));
+    const evidenceCoverage = tokens.length ? knownTokens.length / tokens.length : 0;
     const active = Array.from(new Set(feats(s).filter(feature => index.has(feature)).map(feature => index.get(feature))));
-    if (!active.length) return { intent: null, confidence: 0, margin: 0 };
+    if (!active.length || !knownTokens.length) {
+      return {
+        intent: null, candidateIntent: null, confidence: 0, rawConfidence: 0,
+        margin: 0, evidenceCoverage, accepted: false, reason: "insufficient_known_tokens"
+      };
+    }
     const hiddenValues = w1.map((row, j) => {
       let sum = b1[j];
       for (const featureIndex of active) sum += row[featureIndex];
       return Math.tanh(sum);
     });
-    const output = softmax(w2.map((row, k) =>
-      row.reduce((sum, weight, j) => sum + weight * hiddenValues[j], b2[k])));
-    const sorted = output.map((confidence, labelIndex) => ({ confidence, label: labels[labelIndex] }))
-      .sort((a, b) => b.confidence - a.confidence);
+    const logits = w2.map((row, k) =>
+      row.reduce((sum, weight, j) => sum + weight * hiddenValues[j], b2[k]));
+    const rawOutput = softmax(logits);
+    const calibratedOutput = softmax(logits.map(value => value / CLASSIFIER_TEMPERATURE));
+    const sorted = calibratedOutput.map((confidence, labelIndex) => ({
+      confidence, rawConfidence: rawOutput[labelIndex], label: labels[labelIndex]
+    })).sort((a, b) => b.confidence - a.confidence);
     const best = sorted[0];
+    const margin = best.confidence - (sorted[1]?.confidence || 0);
+    const evidenceFactor = 0.65 + 0.35 * Math.min(1, evidenceCoverage);
+    const marginFactor = 0.75 + 0.25 * Math.min(1, margin / 0.25);
+    const confidence = Math.max(0, Math.min(1, best.confidence * evidenceFactor * marginFactor));
+    const accepted = evidenceCoverage >= 0.2 && confidence >= 0.12 &&
+      (margin >= 0.012 || evidenceCoverage >= 0.7);
     return {
-      intent: best.label,
-      confidence: best.confidence,
-      margin: best.confidence - (sorted[1]?.confidence || 0),
+      intent: accepted ? best.label : null,
+      candidateIntent: best.label,
+      confidence: Number(confidence.toFixed(4)),
+      rawConfidence: Number(best.rawConfidence.toFixed(4)),
+      margin: Number(margin.toFixed(4)),
+      evidenceCoverage: Number(evidenceCoverage.toFixed(4)),
+      accepted,
+      reason: accepted ? "sufficient_evidence" : "low_confidence_or_ambiguous",
       kind: best.label.startsWith("topic_") ? "topic" : "conversation"
     };
   }
@@ -850,7 +883,7 @@
     const neural = classify(query);
     const documentSubject = subjectFromPath(result.best.section.path, result.best.section.chapterHeading || result.best.section.heading);
     const lexicalSubject = detectTopicHint(query);
-    const predictedSubject = lexicalSubject || (neural.kind === "topic" && neural.confidence >= 0.2
+    const predictedSubject = lexicalSubject || (neural.accepted && neural.kind === "topic"
       ? SUBJECTS[neural.intent] || null
       : null);
     const subject = lexicalSubject || documentSubject || (predictedSubject
@@ -1824,13 +1857,20 @@
         confidence: topic ? topic.confidence : 0,
         source: topic ? topic.source : null,
         neuralClass: prediction.intent,
+        neuralCandidate: prediction.candidateIntent,
+        neuralAccepted: prediction.accepted,
         neuralConfidence: prediction.confidence,
+        neuralRawConfidence: prediction.rawConfidence,
+        neuralEvidenceCoverage: prediction.evidenceCoverage,
+        neuralMargin: prediction.margin,
         linguisticAnalysis: languageEngine ? languageEngine.analyze(query) : null
       };
     },
     modelInfo: {
-      version: "0.0.3",
+      version: "0.0.4",
       type: "local-feedforward-neural-message-and-topic-classifier",
+      confidenceMethod: "temperature-scaled-softmax-with-token-evidence-and-margin-guard",
+      confidenceTemperature: CLASSIFIER_TEMPERATURE,
       hiddenNeurons: hidden,
       intents: labels.length,
       topicClasses: Object.keys(SUBJECTS).length,
