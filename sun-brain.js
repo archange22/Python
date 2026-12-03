@@ -1691,7 +1691,7 @@
       answer = "Partie du cours : " + resultHeading + "\n\n" + answer;
     }
 
-    if (chosen.length > 1) {
+    if (chosen.length > 1 && !generated) {
       answer += "\n\nPour compléter :\n";
       chosen.slice(1).forEach(item => { answer += "- " + item.sentence + "\n"; });
     }
