@@ -55,6 +55,15 @@ test("La mémoire persistante n'enregistre que les notes explicitement demandée
   assert.equal(memory.forget(saved.id), true);
   assert.equal(memory.list().length, 0);
   assert.equal(values.size, 0);
+
+  const first = memory.remember("Préférence de style : réponses courtes et en français.", { category: "préférence" });
+  const second = memory.remember("Préférence de thème : exemples de mathématiques.", { category: "préférence" });
+  assert.equal(memory.forgetMatching("réponses courtes"), 1);
+  assert.equal(memory.list().length, 1);
+  assert.equal(memory.forgetMatching("exemples de mathématiques"), 1);
+  assert.equal(memory.list().length, 0);
+  assert.equal(values.size, 0);
+  assert.ok(first.id && second.id);
 });
 
 test("Le classement des preuves écarte les entrées sans source, les doublons et mesure la pertinence", () => {
