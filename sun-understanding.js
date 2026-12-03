@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const VERSION = "1.0.0";
+  const VERSION = "1.1.0";
   const STOP = new Set("a au aux avec ce ces cette dans de des du elle en et eux il je la le les leur lui ma mais me mes moi mon ne nos notre nous on ou par pas pour qu que quelle quelles quels qui sa sans se ses son sur ta te tes toi ton tu un une vos votre vous y est sont comme donc alors tres plus moins peut peux faire fais fait avoir etre comment pourquoi quoi".split(/\s+/));
   const WORDS = {
     apprends:"apprendre", apprend:"apprendre", appris:"apprendre", apprentissage:"apprendre",
@@ -37,8 +37,29 @@
     ["css","CSS","web",["css","feuille de style"],["style","apparence"]],
     ["javascript","JavaScript","web",["javascript","js"],["interaction","evenement","dom"]],
     ["document","Document","documents",["document","documents","fichier","fichiers"],["texte","source","index"]],
-    ["pdf","PDF","documents",["pdf","fichier pdf"],["document","extraction","page","texte"]]
+    ["pdf","PDF","documents",["pdf","fichier pdf"],["document","extraction","page","texte"]],
+    ["algorithm","Algorithme","ia",["algorithme","algorithmes"],["etape","instruction","solution","calcul"]],
+    ["model","Modele","ia",["modele","model","modele ia","modele neuronal"],["parametre","entrainement","prediction"]],
+    ["layer","Couche neuronale","ia",["couche","couches","couche neuronale","couches cachees"],["neurone","activation","reseau"]],
+    ["activation","Fonction d activation","ia",["activation","fonction d activation","relu","sigmoide","tanh"],["sortie","non linearite","neurone"]],
+    ["weight","Poids","ia",["poids","poids synaptique"],["parametre","neurone","apprentissage"]],
+    ["bias","Biais","ia",["biais","terme de biais"],["parametre","neurone","seuil"]],
+    ["input","Entree","ia",["entree","entrees","donnee d entree"],["feature","neurone","valeur"]],
+    ["output","Sortie","ia",["sortie","sorties","resultat de sortie"],["prediction","activation","neurone"]],
+    ["perceptron","Perceptron","ia",["perceptron","perceptrons"],["neurone","poids","biais","activation"]],
+    ["parameter","Parametre","ia",["parametre","parametres"],["poids","biais","reglage"]],
+    ["prediction","Prediction","ia",["prediction","predictions","inference"],["modele","sortie","classification"]],
+    ["argument","Argument","python",["argument","arguments"],["fonction","parametre","appel"]],
+    ["return","Valeur de retour","python",["valeur de retour","return"],["fonction","resultat","sortie"]],
+    ["boolean","Booleen","python",["booleen","booleenne","bool"],["condition","vrai","faux"]],
+    ["type","Type de donnee","python",["type","types","type de donnee"],["variable","chaine","entier","booleen"]],
+    ["range","Range","python",["range","fonction range"],["boucle","iteration","sequence"]],
+    ["element","Element","python",["element","elements"],["liste","index","collection"]],
+    ["key","Cle","python",["cle","cles","clef","clefs"],["dictionnaire","valeur","acces"]],
+    ["value","Valeur","python",["valeur","valeurs"],["dictionnaire","cle","donnee"]],
+    ["html-element","Element HTML","web",["element html","balise html","balise"],["html","structure","dom"]]
   ].map(([id,label,subject,aliases,terms])=>({id,label,subject,aliases,terms}));
+  // Directed, typed knowledge graph: edges represent domain relations, not co-occurrence.
   const EDGES = [
     ["python","programming","is_a"],["variable","python","used_in"],["condition","python","used_in"],
     ["loop","python","used_in"],["function","python","used_in"],["list","python","used_in"],
@@ -47,7 +68,19 @@
     ["neuron","neural-network","part_of"],["training","machine-learning","used_in"],
     ["dataset","training","used_by"],["discord-bot","discord","used_on"],
     ["security","discord-bot","protects"],["html","web","part_of"],["css","web","part_of"],
-    ["javascript","web","part_of"],["pdf","document","is_a"]
+    ["javascript","web","part_of"],["pdf","document","is_a"],
+    ["algorithm","programming","used_in"],["model","machine-learning","used_in"],
+    ["layer","neural-network","part_of"],["perceptron","neuron","is_a"],
+    ["weight","neuron","parameter_of"],["bias","neuron","parameter_of"],
+    ["input","neuron","feeds"],["neuron","output","produces"],
+    ["activation","neuron","used_by"],["parameter","model","parameter_of"],
+    ["training","model","trains"],["model","prediction","produces"],
+    ["prediction","output","represented_by"],["range","loop","used_with"],
+    ["boolean","condition","used_in"],["type","variable","describes"],
+    ["argument","function","passed_to"],["function","return","produces"],
+    ["element","list","part_of"],["key","dictionary","part_of"],
+    ["value","dictionary","part_of"],["html-element","html","part_of"],
+    ["css","html-element","styles"],["javascript","html-element","manipulates"]
   ];
   const BY_ID = new Map(NODES.map(node=>[node.id,node]));
   function normalize(value) {
@@ -102,21 +135,56 @@
     });
     return result.sort((a,b)=>b.confidence-a.confidence||a.label.localeCompare(b.label,"fr"));
   }
+  const RELATION_PATTERNS = [
+    ["fait partie de|appartient a|est un composant de|est compose de|comprend","part_of"],
+    ["sert a|permet de|est utilise pour|a pour role de","used_for"],
+    ["utilise|emploie|s appuie sur|repose sur","uses"],
+    ["necessite|requiert|depend de","depends_on"],
+    ["produit|genere|renvoie|retourne|fournit","produces"],
+    ["alimente|transmet a|envoie a","feeds"],
+    ["est different de|se distingue de|contrairement a","contrasts_with"],
+    ["controle|modifie|met a jour|manipule","manipulates"],
+    ["entraine|apprend|ajuste","trains"]
+  ];
+  function conceptPositions(clause,concepts) {
+    const positions=[];
+    concepts.forEach(concept=>{
+      const node=BY_ID.get(concept.id); if(!node)return;
+      node.aliases.forEach(alias=>{
+        const phrase=normalize(alias);
+        if(!phrase)return;
+        let start=0,at;
+        while((at=clause.indexOf(phrase,start))!==-1){
+          const before=at===0?" ":clause[at-1],after=clause[at+phrase.length]||" ";
+          if(!/[a-z0-9_]/.test(before)&&!/[a-z0-9_]/.test(after))
+            positions.push({id:concept.id,start:at,end:at+phrase.length});
+          start=at+Math.max(1,phrase.length);
+        }
+      });
+    });
+    return positions.sort((a,b)=>a.start-b.start||b.end-a.end);
+  }
   function relationsIn(s,concepts) {
     const found=[];
     const ids=new Set(concepts.map(item=>item.id));
-    EDGES.forEach(([from,to,type])=>{if(ids.has(from)&&ids.has(to))found.push({from,to,type,source:"concept_graph"});});
-    const patterns=[
-      [/\b(.+?)\s+(?:fait partie de|appartient a|est un element de)\s+(.+)/,"part_of"],
-      [/\b(.+?)\s+(?:sert a|permet de|est utilise pour)\s+(.+)/,"used_for"],
-      [/\b(.+?)\s+(?:utilise|emploie|necessite|requiert)\s+(.+)/,"uses_or_requires"],
-      [/\b(.+?)\s+(?:est different de|se distingue de)\s+(.+)/,"contrasts_with"]
-    ];
-    patterns.forEach(([regex,type])=>{
-      const match=s.match(regex); if(!match)return;
-      const left=concepts.find(item=>matches(match[1],item.label)||item.matchedAliases.some(alias=>matches(match[1],alias)));
-      const right=concepts.find(item=>matches(match[2],item.label)||item.matchedAliases.some(alias=>matches(match[2],alias)));
-      if(left&&right)found.push({from:left.id,to:right.id,type,source:"text_pattern"});
+    EDGES.forEach(([from,to,type])=>{
+      if(ids.has(from)&&ids.has(to))found.push({from,to,type,source:"concept_graph",confidence:.88});
+    });
+    const clauses=s.split(/[,;.!?]+|\\bmais\\b|\\bpuis\\b|\\bensuite\\b/).filter(Boolean);
+    clauses.forEach(clause=>{
+      const positions=conceptPositions(clause,concepts),unique=[];
+      positions.forEach(item=>{if(!unique.some(other=>other.id===item.id))unique.push(item);});
+      if(unique.length<2)return;
+      const matched=RELATION_PATTERNS.find(([words])=>words.split("|").some(word=>clause.includes(word)));
+      if(!matched)return;
+      const type=matched[1],cue=matched[0].split("|").find(word=>clause.includes(word));
+      const cueAt=clause.indexOf(cue);
+      const left=unique.filter(item=>item.end<=cueAt).at(-1);
+      const right=unique.find(item=>item.start>=cueAt+cue.length);
+      if(left&&right&&left.id!==right.id)
+        found.push({from:left.id,to:right.id,type,source:"text_pattern",confidence:.82});
+      else if(type==="contrasts_with"&&unique.length>=2)
+        found.push({from:unique[0].id,to:unique[1].id,type,source:"text_pattern",confidence:.82});
     });
     return found.filter((item,index,all)=>all.findIndex(other=>other.from===item.from&&other.to===item.to&&other.type===item.type)===index);
   }
@@ -139,15 +207,48 @@
     });
     return Array.from(terms);
   }
-  function relatedConcepts(id) {
-    return EDGES.filter(edge=>edge[0]===id||edge[1]===id).map(edge=>{
-      const related=edge[0]===id?edge[1]:edge[0];
-      return {id:related,relation:edge[2],concept:BY_ID.get(related)?.label||related};
-    });
+  function relatedConcepts(id,options) {
+    const opts=options||{},depth=Math.max(1,Math.min(3,Number(opts.depth)||1));
+    const includeReverse=opts.includeReverse!==false,seen=new Set([id]),queue=[{id,path:[],depth:0}],result=[];
+    while(queue.length){
+      const current=queue.shift();
+      if(current.depth>=depth)continue;
+      EDGES.forEach(([from,to,type])=>{
+        let next=null,direction="forward";
+        if(from===current.id)next=to;
+        else if(includeReverse&&to===current.id){next=from;direction="reverse";}
+        if(!next||seen.has(next))return;
+        seen.add(next);
+        const edge={from,to,type,direction},path=current.path.concat(edge);
+        result.push({id:next,relation:type,direction,concept:BY_ID.get(next)?.label||next,depth:current.depth+1,path});
+        queue.push({id:next,path,depth:current.depth+1});
+      });
+    }
+    return result;
+  }
+  function relationPaths(from,to,maxDepth) {
+    if(!BY_ID.has(from)||!BY_ID.has(to)||from===to)return [];
+    const limit=Math.max(1,Math.min(4,Number(maxDepth)||3));
+    const queue=[{id:from,path:[]}],results=[],bestDepth=new Map([[from,0]]);
+    while(queue.length){
+      const current=queue.shift();
+      if(current.path.length>=limit)continue;
+      EDGES.forEach(([edgeFrom,edgeTo,type])=>{
+        let next=null,direction="forward";
+        if(edgeFrom===current.id)next=edgeTo;
+        else if(edgeTo===current.id){next=edgeFrom;direction="reverse";}
+        if(!next)return;
+        const path=current.path.concat({from:edgeFrom,to:edgeTo,type,direction});
+        if(next===to){results.push({from,to,path,length:path.length});return;}
+        const depth=path.length;
+        if(depth<(bestDepth.get(next)??Infinity)){bestDepth.set(next,depth);queue.push({id:next,path});}
+      });
+    }
+    return results.sort((a,b)=>a.length-b.length).slice(0,3);
   }
   window.SunUnderstanding=Object.freeze({
-    version:VERSION,normalize,tokenize,lemma,analyze,semanticTerms,relatedConcepts,
+    version:VERSION,normalize,tokenize,lemma,analyze,semanticTerms,relatedConcepts,relationPaths,
     concepts:NODES.map(node=>({id:node.id,label:node.label,subject:node.subject})),
-    relations:EDGES.map(edge=>({from:edge[0],to:edge[1],type:edge[2]}))
+    relations:EDGES.map(edge=>({from:edge[0],to:edge[1],type:edge[2],directed:true}))
   });
 })();
