@@ -11,7 +11,7 @@ Sun IA est une application web progressive (PWA) à identité solaire. Sa page p
 - Recherche documentaire pondérée (BM25), normalisation de plusieurs abréviations françaises, rapprochement de synonymes techniques et léger signal de routage issu de la classification neuronale.
 - Analyse du type de demande : définition, explication, comparaison, procédure ou exemple ; contexte enrichi pour les demandes de suivi courtes.
 - Moteur linguistique local `sun-understanding.js` : normalisation du français, lemmatisation légère, détection des négations, des actes de langage et des types de demandes.
-- Graphe de concepts explicite reliant les notions de Python, IA, réseaux neuronaux, Discord, Web et documents ; extraction des concepts et de leurs relations sans attribuer de concept aux questions inconnues.
+- Graphe sémantique version 1.1.0 : 44 concepts et relations typées et orientées couvrant Python, IA, réseaux neuronaux, Discord, Web et documents ; extraction de relations textuelles et chemins multi-niveaux, avec garde-fou contre les liens inventés par simple cooccurrence.
 - Expansion sémantique prudente des requêtes et routage thématique connectés à Sun Brain ; les termes ajoutés restent pondérés et ne remplacent pas les preuves documentaires.
 - Composition de réponses à partir de phrases pertinentes extraites de plusieurs sections, avec attribution des fichiers sources ; les comparaisons HTML/CSS/JavaScript et les procédures multi-étapes sont prises en charge.
 - Extraction d'exemples de code issus des cours, présentés avant leur explication.
