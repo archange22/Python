@@ -675,6 +675,8 @@ test("Le moteur linguistique normalise les formulations françaises et les varia
   assert.equal(analysis.linguisticAnalysis.version, "1.0.0");
   assert.ok(analysis.linguisticAnalysis.normalized.includes("reseaux de neurones"));
   assert.ok(analysis.linguisticAnalysis.conceptIds.includes("neural-network"));
+  const definition = brain.analyzeQuestion("c est quoi une condition en python");
+  assert.equal(definition.linguisticAnalysis.questionType, "definition");
 });
 
 test("Le moteur linguistique détecte une négation sans la transformer en intention positive", () => {
