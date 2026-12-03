@@ -1,6 +1,9 @@
 (function () {
   "use strict";
   const languageEngine = window.SunUnderstanding || null;
+  const memoryEngine = window.SunMemory ? window.SunMemory.create() : null;
+  const evidenceEngine = window.SunEvidence || null;
+  const responseEngine = window.SunResponse || null;
   const paths = [
     "courses/ia/lesson-01.md", "courses/ia/lesson-02.md",
     "courses/ia/lesson-03.md", "courses/ia/lesson-04.md", "courses/ia/lesson-05.md", "courses/ia/lesson-06.md", "courses/ia/lesson-07.md", "courses/ia/lesson-08.md", "courses/ia/lesson-09.md", "courses/ia/lesson-10.md",
@@ -1223,17 +1226,16 @@
     return { best, alternatives, candidates: ranked.slice(0, 28), queryTerms: queryData.base, coverage: covered.size / queryData.base.length };
   }
   function buildContextQuery(message, history) {
+    if (memoryEngine) return memoryEngine.resolve(message, history).query;
     const current = norm(message);
     const wordCount = getQueryTerms(current).base.length;
-    const followUp = /\b(exemple|un exemple|pourquoi|comment faire|et ensuite|et apres|la suite|plus simple|plus simplement|detaille|developpe|continue|resume|autre exemple|et ca|avec ca|celui ci|celle ci|lequel|laquelle|et pour|et si|dans ce cas)\b/.test(current) ||
-      /^(et|donc|alors|mais|avec|sans|pour|ca|cela)\b/.test(current);
+    const followUp = /\\b(exemple|un exemple|pourquoi|comment faire|et ensuite|et apres|la suite|plus simple|plus simplement|detaille|developpe|continue|resume|autre exemple|et ca|avec ca|celui ci|celle ci|lequel|laquelle|et pour|et si|dans ce cas)\\b/.test(current) ||
+      /^(et|donc|alors|mais|avec|sans|pour|ca|cela)\\b/.test(current);
     if (!Array.isArray(history) || (!followUp && wordCount > 3)) return message;
-
     const previousUser = history.slice(0, -1).reverse().find(item =>
       item && item.role === "user" && typeof item.content === "string"
     );
-    if (!previousUser) return message;
-    return previousUser.content + " " + message;
+    return previousUser ? previousUser.content + " " + message : message;
   }
 
   function detectQuestionType(query) {
@@ -1342,7 +1344,10 @@
       });
     });
 
-    return evidence.sort((a, b) => b.score - a.score).slice(0, limit || 6);
+    const ranked = evidenceEngine
+      ? evidenceEngine.rank(query, evidence, { limit: Math.max(6, Math.min(8, limit || 8)), minimumScore: 1.5 })
+      : null;
+    return ranked ? ranked.selected : evidence.sort((a, b) => b.score - a.score).slice(0, limit || 6);
   }
 
   function findConceptEvidence(concept) {
@@ -1667,11 +1672,13 @@
       });
     }
 
+    const generated = responseEngine ? responseEngine.generate({ query, type, evidence: chosen }) : null;
     let answer = type === "definition"
       ? "En clair : " + chosen[0].sentence
       : type === "example"
         ? "Voici l’idée illustrée par les cours : " + chosen[0].sentence
         : "Voici l’explication que je peux construire à partir des cours : " + chosen[0].sentence;
+    if (!chosen.length && generated && generated.accepted) answer = generated.answer;
 
     const resultHeading = result.best && result.best.section.heading;
     const queryTerms = getQueryTerms(query).base;
@@ -1845,6 +1852,9 @@
     reply,
     classifyIntent: classify,
     searchDocuments: query => retrieveDocs(query),
+    manageContext: (message, history) => memoryEngine ? memoryEngine.resolve(message, history) : { query: buildContextQuery(message, history), used: false },
+    rankEvidence: (query, items, options) => evidenceEngine ? evidenceEngine.rank(query, items, options) : { selected: items || [], rejected: [], diagnostics: null },
+    generateFromEvidence: (query, type, evidence) => responseEngine ? responseEngine.generate({ query, type, evidence }) : null,
     recognizeTopic,
     status,
     analyzeQuestion: query => {
