@@ -697,7 +697,7 @@ test("L’import local applique une limite de taille avant de lire le fichier", 
 test("Le moteur linguistique normalise les formulations françaises et les variantes courantes", () => {
   const analysis = brain.analyzeQuestion("Explique-moi les réseaux de neurones, s'il te plaît.");
   assert.ok(analysis.linguisticAnalysis);
-  assert.equal(analysis.linguisticAnalysis.version, "1.0.0");
+  assert.equal(analysis.linguisticAnalysis.version, "1.1.0");
   assert.ok(analysis.linguisticAnalysis.normalized.includes("reseaux de neurones"));
   assert.ok(analysis.linguisticAnalysis.conceptIds.includes("neural-network"));
   const definition = brain.analyzeQuestion("c est quoi une condition en python");
@@ -720,6 +720,42 @@ test("Le graphe sémantique relie correctement un neurone à un réseau de neuro
   assert.ok(analysis.linguisticAnalysis.relations.some(item =>
     item.from === "neuron" && item.to === "neural-network" && item.type === "part_of"
   ));
+});
+
+test("Le graphe enrichi identifie les paramètres d'un neurone", () => {
+  const analysis = brain.analyzeQuestion("Les poids et le biais sont des paramètres du neurone artificiel.");
+  const ids = analysis.linguisticAnalysis.conceptIds;
+  assert.ok(ids.includes("weight"));
+  assert.ok(ids.includes("bias"));
+  assert.ok(ids.includes("neuron"));
+  assert.ok(analysis.linguisticAnalysis.relations.some(edge =>
+    edge.from === "weight" && edge.to === "neuron" && edge.type === "parameter_of"
+  ));
+  assert.ok(analysis.linguisticAnalysis.relations.some(edge =>
+    edge.from === "bias" && edge.to === "neuron" && edge.type === "parameter_of"
+  ));
+});
+
+test("Le graphe relie les technologies web par des relations explicites sans inventer de relation textuelle", () => {
+  const related = brain.analyzeQuestion("Le CSS modifie l'apparence d'un élément HTML.");
+  assert.ok(related.linguisticAnalysis.relations.some(edge =>
+    edge.from === "css" && edge.to === "html-element" && edge.type === "styles"
+  ));
+  const unrelated = brain.analyzeQuestion("Parle-moi de Python et de Discord.");
+  assert.equal(unrelated.linguisticAnalysis.relations.some(edge =>
+    edge.source === "text_pattern"
+  ), false);
+});
+
+test("Le moteur distingue une relation exprimée dans le texte d'une simple cooccurrence", () => {
+  const analysis = brain.analyzeQuestion("Le neurone fait partie du réseau de neurones.");
+  assert.ok(analysis.linguisticAnalysis.relations.some(edge =>
+    edge.from === "neuron" && edge.to === "neural-network" && edge.type === "part_of"
+  ));
+  const unrelated = brain.analyzeQuestion("Je connais HTML et Python.");
+  assert.equal(unrelated.linguisticAnalysis.relations.some(edge =>
+    edge.source === "text_pattern"
+  ), false);
 });
 
 test("Le moteur linguistique distingue les comparaisons et les demandes de suivi", () => {
