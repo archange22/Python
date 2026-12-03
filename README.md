@@ -105,3 +105,18 @@ Le moteur de réponse s'appuie désormais sur trois modules locaux complémentai
 sun-brain.js orchestre ces modules. Le moteur conserve des compositions spécialisées existantes pour les définitions, comparaisons, exemples et procédures ; le nouveau générateur fournit un contrôle de cohérence fondé sur les preuves et une API de génération testable. Il ne s'agit pas d'un LLM généraliste et aucun entraînement sur les conversations privées n'est effectué.
 
 Les tests couvrent l'expiration et les limites du contexte, le classement des preuves, la déduplication, la provenance et l'abstention en l'absence de preuves.
+
+### Corpus français et mathématiques — 1.0.0
+
+Le fichier knowledge/french-math-foundations.md ajoute un corpus original de **8 009 mots**, prioritairement en français. Il contient des formulations et expressions courantes, des explications de grammaire et de vocabulaire, ainsi que des notions mathématiques illustrées : opérations, fractions, pourcentages, équations, géométrie, fonctions, statistiques, probabilités et conversions d'unités. Sun l'indexe comme un document local, l'utilise dans la sélection des preuves et le conserve dans le cache hors connexion.
+
+Le nombre demandé de 555 000 à 1 000 000 mots n'est pas atteint dans cette version. Produire rapidement un volume de cette taille par répétition ou génération de phrases artificielles gonflerait le fichier sans améliorer la fiabilité. Le corpus doit être élargi par domaines et par lots documentés, avec relecture, exemples variés, tests de couverture et références. Ce fichier n'est pas un entraînement de poids neuronaux et ne transforme pas Sun en grand modèle de langage.
+
+### Chaîne de raisonnement locale — 1.1.0
+
+- sun-memory.js : fenêtre de conversation bornée, expiration des messages, résolution des demandes de suivi et stockage local de notes uniquement lorsqu'elles sont explicitement enregistrées par l'application. Les notes peuvent être recherchées, oubliées ou effacées.
+- sun-evidence.js : classement lexical et contextuel, couverture des termes, diversité des sources, déduplication, provenance obligatoire et signalement de conflits linguistiques possibles.
+- sun-response.js : assemblage de réponses en français à partir de passages sourcés, avec distinction entre une et plusieurs sources et abstention lorsqu'aucune preuve exploitable n'est fournie.
+- sun-brain.js orchestre les modules et expose des fonctions de gestion contrôlée de la mémoire. L'historique de conversation n'est pas ajouté automatiquement au corpus.
+
+Ces évolutions améliorent l'organisation du contexte et la construction de réponses fondées sur les documents. Elles ne constituent pas une génération libre comparable à un LLM ; les réponses restent limitées aux connaissances réellement indexées et aux règles de composition du moteur.
