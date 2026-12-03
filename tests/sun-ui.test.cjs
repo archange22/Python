@@ -11,8 +11,7 @@ const brain = read("sun-brain.js");
 const ui = read("sun-ia.js");
 const css = read("sun-ia.css");
 const sw = read("sw.js");
-const archiveBuilder = read("scripts/build_sun_discussion_pdf.py");
-const knowledgeCatalog = JSON.parse(read("knowledge/catalog.json"));
+const workflow = read(".github/workflows/test-sun-brain.yml");
 
 test("Les scripts JavaScript de Sun et de l'application sont syntaxiquement valides", () => {
   for (const file of ["sun-brain.js", "sun-ia.js", "app.js", "sw.js"]) {
@@ -55,7 +54,7 @@ test("Les réponses affichent le code, les sources et échappent le contenu", ()
 });
 
 test("Le Service Worker utilise le cache actualisé", () => {
-  assert.match(sw, /academique-shell-v27/);
+  assert.match(sw, /academique-shell-v28/);
   assert.match(sw, /knowledge\/catalog\.json/);
 });
 
@@ -113,14 +112,9 @@ test("Sun Brain et le Service Worker appliquent les mêmes règles de provenance
   });
 });
 
-test("Le générateur PDF ne réapprouve jamais l'archive synthétique", () => {
-  assert.match(archiveBuilder, /"approved": False/);
-  assert.match(archiveBuilder, /"verification_status": "excluded_non_documentary_synthetic"/);
-  assert.match(archiveBuilder, /"extraction_status": "generated_synthetic_content_not_documentary"/);
-  const entry = knowledgeCatalog.documents.find(item => item.id === "discussion-global-v0.0.2");
-  assert.ok(entry, "L'archive historique doit rester référencée.");
-  assert.equal(entry.approved, false);
-  assert.equal(entry.verification_status, "excluded_non_documentary_synthetic");
+test("La CI documentaire ne construit ni ne consulte de corpus de discussion", () => {
+  assert.doesNotMatch(workflow, /build_sun_discussion_pdf/);
+  assert.doesNotMatch(workflow, /Sun discussion PDF/);
 });
 test("L'interface Sun 0.0.3 propose une recherche d'historique et des actions sur les réponses", () => {
   assert.match(ui, /sunHistorySearch/);
@@ -136,7 +130,8 @@ test("L'interface Sun 0.0.3 propose une recherche d'historique et des actions su
 
 test("L’import local exige une revue explicite et ne met pas les fichiers dans le cache réseau", () => {
   assert.match(ui, /sunDocumentFiles/);
-  assert.match(ui, /accept="\.md,\.markdown,\.txt,text\/markdown,text\/plain"/);
+  assert.match(ui, /accept="\.md,\.markdown,\.txt,\.html,\.htm,text\/markdown,text\/plain,text\/html"/);
+  assert.match(ui, /Markdown \/ TXT \/ HTML/);
   assert.match(ui, /sunLocalImportConfirmed/);
   assert.match(ui, /stageLocalTextFiles/);
   assert.match(ui, /addLocalDocuments\(pendingLocalImports, true\)/);

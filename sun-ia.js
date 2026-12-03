@@ -123,9 +123,9 @@
   function localImportPanelMarkup() {
     const status = window.SunBrain ? window.SunBrain.status() : { localDocuments: 0 };
     let html = '<div class="sun-document-tools">' +
-      '<input id="sunDocumentFiles" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden>' +
+      '<input id="sunDocumentFiles" type="file" accept=".md,.markdown,.txt,.html,.htm,text/markdown,text/plain,text/html" multiple hidden>' +
       '<button type="button" data-sun-action="choose-local-documents">＋ Ajouter des documents locaux</button>' +
-      '<span>Markdown / TXT · lecture sur cet appareil</span>' +
+      '<span>Markdown / TXT / HTML · lecture sur cet appareil</span>' +
       '</div>';
 
     if (pendingLocalImports.length) {
