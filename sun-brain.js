@@ -1732,7 +1732,8 @@
     if (type === "explanation" && matchedHeadingTerms.length && result.best?.section.path) {
       citedPaths.push(result.best.section.path);
     }
-    answer += "\n\nSources : " + Array.from(new Set(citedPaths)).join(" ; ");
+    const uniqueSources = Array.from(new Set(citedPaths));
+    answer += "\n\n" + (uniqueSources.length === 1 ? "Source : " : "Sources : ") + uniqueSources.join(" ; ");
     return answer;
   }
 
