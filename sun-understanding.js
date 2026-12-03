@@ -79,7 +79,7 @@
     const s=normalize(text);
     if (/^(je|tu|il|elle|on|nous|vous)\b.*\bne\b.*\bpas\b/.test(s) && !/[?？]\s*$/.test(String(text).trim())) return "unknown";
     if(/\b(difference|comparer|compare|comparaison|versus|vs)\b/.test(s)||/\bentre\b.+\bet\b/.test(s)) return "comparison";
-    if(/\b(ce est quoi|qu est ce que|definition|definis|signifie|que signifie|qui est)\b/.test(s)) return "definition";
+    if(/\b(c est quoi|ce est quoi|qu est ce|definition|definis|signifie|que signifie|qui est)\b/.test(s)) return "definition";
     if(/\b(exemple|illustre|illustrer|montre moi|cas concret|donne le code)\b/.test(s)) return "example";
     if(/\b(pourquoi|pour quelle raison|cause|raison de)\b/.test(s)) return "causal";
     if(/\b(resume|synthese)\b/.test(s)) return "summary";
@@ -128,7 +128,7 @@
     const clauses=String(text||"").split(/[,;.!?]+|\bmais\b|\bpuis\b|\bensuite\b/i).map(part=>part.trim()).filter(Boolean);
     const followUp=tokens.length<=6&&/\b(exemple|pourquoi|comment|ensuite|plus simple|developpe|continue|celui ci|celle ci|lequel|laquelle|et ca|et pour|et si)\b/.test(normalized);
     const first=String(text||"").trim();
-    const speechAct=!first?"empty":(/[?？]\s*$/.test(first)||/^(qui|que|quoi|quel|quelle|comment|pourquoi|ou|quand|combien)\b/.test(normalized))?"question":/^(explique|donne|montre|aide|dis|compare|resume|traduis|calcule|fais|ecris|construis|cree|analyse|cherche)\b/.test(normalized)?"directive":"statement";
+    const speechAct=!first?"empty":(/[?？]\s*$/.test(first)||/^(qui|que|quoi|quel|quelle|comment|pourquoi|ou|quand|combien|c est quoi|ce est quoi|qu est ce)\b/.test(normalized))?"question":/^(explique|donne|montre|aide|dis|compare|resume|traduis|calcule|fais|ecris|construis|cree|analyse|cherche)\b/.test(normalized)?"directive":"statement";
     return {version:VERSION,normalized,tokens,lemmas,keywords,negations,hasNegation:negations.length>0||/\bne\b/.test(normalized),speechAct,questionType:questionType(text),concepts,relations,clauses,followUp,needsContext:followUp,primarySubject:concepts.length?concepts[0].subject:null,conceptIds:concepts.map(item=>item.id)};
   }
   function semanticTerms(text) {
