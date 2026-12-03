@@ -73,7 +73,7 @@
   }
   function matches(text,alias) {
     const phrase=normalize(alias);
-    return phrase ? new RegExp("(^|\\\\s)"+phrase.replace(/\s+/g,"\\\\s+")+"($|\\\\s)").test(text) : false;
+    return phrase ? new RegExp("(^|\\s)"+phrase.replace(/\s+/g,"\\s+")+"($|\\s)").test(text) : false;
   }
   function questionType(text) {
     const s=normalize(text);
