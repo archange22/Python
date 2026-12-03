@@ -14,6 +14,13 @@ const sw = read("sw.js");
 const archiveBuilder = read("scripts/build_sun_discussion_pdf.py");
 const knowledgeCatalog = JSON.parse(read("knowledge/catalog.json"));
 
+test("Le moteur linguistique est chargé avant Sun Brain et disponible hors connexion", () => {
+  const html = read("index.html");
+  assert.ok(html.indexOf('src="./sun-understanding.js"') < html.indexOf('src="./sun-brain.js"'));
+  assert.match(sw, /\.\/sun-understanding\.js/);
+  assert.match(brain, /window\.SunUnderstanding/);
+});
+
 test("Les scripts JavaScript de Sun et de l'application sont syntaxiquement valides", () => {
   for (const file of ["sun-brain.js", "sun-ia.js", "app.js", "sw.js"]) {
     assert.doesNotThrow(() => new Function(read(file)), file + " doit être analysable");
@@ -55,7 +62,7 @@ test("Les réponses affichent le code, les sources et échappent le contenu", ()
 });
 
 test("Le Service Worker utilise le cache actualisé", () => {
-  assert.match(sw, /academique-shell-v27/);
+  assert.match(sw, /academique-shell-v28/);
   assert.match(sw, /knowledge\/catalog\.json/);
 });
 
