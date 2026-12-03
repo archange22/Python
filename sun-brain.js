@@ -16,7 +16,7 @@
     "pdf/lecon-03.md", "pdf/lecon-04.md",
     "knowledge/python-practice.md", "knowledge/ia-foundations.md",
     "knowledge/web-practices.md", "knowledge/discord-development.md",
-    "knowledge/security-and-privacy.md"
+    "knowledge/security-and-privacy.md", "knowledge/french-math-foundations.md"
   ];
   const data = {
     greeting: ["bonjour", "salut", "yo", "coucou", "hello", "hey", "bonsoir", "bjr", "slt", "cc", "salut sun", "bonjour sun", "wesh", "bien le bonjour"],
@@ -401,10 +401,10 @@
     topic_web: { id: "web", label: "Développement Web", paths: ["courses/web/", "knowledge/web-practices.md"] },
     topic_documents: { id: "documents", label: "Documents et PDF", paths: ["knowledge/pdfs/", "knowledge/imported/"] },
     topic_school: { id: "school", label: "Études et apprentissage", paths: ["knowledge/imported/"] },
-    topic_math: { id: "math", label: "Mathématiques", paths: ["knowledge/imported/"] },
+    topic_math: { id: "math", label: "Mathématiques", paths: ["knowledge/french-math-foundations.md", "knowledge/imported/"] },
     topic_science: { id: "science", label: "Sciences", paths: ["knowledge/imported/"] },
     topic_culture: { id: "culture", label: "Histoire, géographie et culture", paths: ["knowledge/imported/"] },
-    topic_language: { id: "language", label: "Langues et français", paths: ["knowledge/imported/"] },
+    topic_language: { id: "language", label: "Langues et français", paths: ["knowledge/french-math-foundations.md", "knowledge/imported/"] },
     topic_writing: { id: "writing", label: "Rédaction et expression", paths: ["knowledge/imported/"] },
     topic_daily: { id: "daily", label: "Dépannage du quotidien", paths: ["knowledge/imported/"] },
     topic_general: { id: "general", label: "Discussion générale", paths: ["knowledge/imported/"] }
@@ -421,10 +421,10 @@
       ["topic_discord", () => has("discord", "bot", "bots", "gateway") || includes("serveur discord")],
       ["topic_web", () => has("html", "css", "javascript", "responsive", "frontend") || includes("site web", "navigateur web")],
       ["topic_documents", () => has("pdf", "document", "documents", "fichier", "extraction", "indexation", "chapitre", "chapitres") || includes("bibliotheque documentaire")],
-      ["topic_math", () => has("fraction", "fractions", "equation", "equations", "calcul", "mathematique", "pourcentage", "numerateur", "denominateur")],
+      ["topic_math", () => has("math", "maths", "fraction", "fractions", "equation", "equations", "calcul", "calculer", "mathematique", "mathematiques", "pourcentage", "numerateur", "denominateur", "geometrie", "perimetre", "aire", "volume", "probabilite", "moyenne", "statistique", "addition", "soustraction", "multiplication", "division", "puissance", "racine")],
       ["topic_science", () => has("science", "scientifique", "experience", "hypothese", "observation", "biologie", "physique")],
       ["topic_culture", () => has("histoire", "historique", "geographie", "chronologie", "livre", "personnage") || includes("pays du monde")],
-      ["topic_language", () => has("traduire", "traduis", "traduction", "anglais", "francais", "grammaire", "conjugaison", "vocabulaire", "langue", "langues")],
+      ["topic_language", () => has("traduire", "traduis", "traduction", "anglais", "francais", "phrase", "phrases", "grammaire", "conjugaison", "vocabulaire", "langue", "langues", "orthographe", "ponctuation", "adjectif", "verbe", "nom", "syntaxe", "expression", "synonyme", "antonyme")],
       ["topic_writing", () => has("rediger", "redaction", "paragraphe", "orthographe", "ponctuation", "argumentation")],
       ["topic_daily", () => has("telephone", "android", "depannage", "stockage") || includes("connexion internet", "application mobile")],
       ["topic_school", () => has("scolaire", "devoir", "devoirs", "examen", "revision", "reviser", "memorisation", "etudier", "etude", "etudes")],
@@ -445,6 +445,13 @@
     if (path.startsWith("courses/ia/") || path === "knowledge/ia-foundations.md") return { id: "ia", label: "Intelligence artificielle" };
     if (path.startsWith("courses/discord/") || path === "knowledge/discord-development.md") return { id: "discord", label: "Discord" };
     if (path.startsWith("courses/web/") || path === "knowledge/web-practices.md") return { id: "web", label: "Développement Web" };
+    if (path === "knowledge/french-math-foundations.md") {
+      const title = norm(heading || "");
+      if (/\b(nombres|operations|fractions|pourcentages|puissances|equations|inequations|geometrie|volumes|fonctions|statistiques|probabilites|calculs|grandeurs|mathematiques)\b/.test(title)) {
+        return { id: "math", label: "Mathématiques" };
+      }
+      return { id: "language", label: "Français" };
+    }
     if (path.startsWith("knowledge/pdfs/")) return { id: "documents", label: "Documents et PDF" };
     if (path.startsWith("knowledge/imported/") || path.startsWith("knowledge/discussion-global")) {
       const title = norm(heading || "");
@@ -1675,7 +1682,7 @@
     const generated = responseEngine ? responseEngine.generate({ query, type, evidence: chosen }) : null;
     if (generated && !generated.accepted) return generated.answer;
     let answer = generated && generated.accepted
-      ? generated.answer.split("\n\nSources : ")[0]
+      ? generated.answer.split(/\n\nSources? : /)[0]
       : type === "definition"
         ? "En clair : " + chosen[0].sentence
         : type === "example"
@@ -1856,6 +1863,10 @@
     searchDocuments: query => retrieveDocs(query),
     manageContext: (message, history) => memoryEngine ? memoryEngine.resolve(message, history) : { query: buildContextQuery(message, history), used: false },
     createContextManager: options => window.SunMemory ? window.SunMemory.create(options) : null,
+    rememberContext: (value, metadata) => memoryEngine ? memoryEngine.remember(value, metadata) : { saved: false, reason: "memory-unavailable" },
+    recallContext: (query, options) => memoryEngine ? memoryEngine.recall(query, options) : [],
+    forgetContext: id => memoryEngine ? memoryEngine.forget(id) : false,
+    listContextMemories: () => memoryEngine ? memoryEngine.list() : [],
     rankEvidence: (query, items, options) => evidenceEngine ? evidenceEngine.rank(query, items, options) : { selected: items || [], rejected: [], diagnostics: null },
     generateFromEvidence: (query, type, evidence) => responseEngine ? responseEngine.generate({ query, type, evidence }) : null,
     recognizeTopic,
