@@ -747,6 +747,15 @@ test("Le graphe relie les technologies web par des relations explicites sans inv
   ), false);
 });
 
+test("Le moteur expose les chemins entre concepts reliés indirectement", () => {
+  const analysis = brain.analyzeQuestion("Explique la relation entre HTML et CSS.");
+  const connections = analysis.linguisticAnalysis.conceptConnections || [];
+  assert.ok(connections.some(connection =>
+    connection.from === "html" && connection.to === "css" &&
+    connection.length === 2 && connection.path.length === 2
+  ));
+});
+
 test("Le moteur distingue une relation exprimée dans le texte d'une simple cooccurrence", () => {
   const analysis = brain.analyzeQuestion("Le neurone fait partie du réseau de neurones.");
   assert.ok(analysis.linguisticAnalysis.relations.some(edge =>
