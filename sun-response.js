@@ -54,8 +54,8 @@
       answer: parts.join("\n\n"),
       evidenceCount: selected.length,
       sources: paths,
-      method: "evidence-grounded-assembly",
-      confidence: Number(Math.min(0.95, 0.35 + Math.min(0.6, selected.length * 0.1)).toFixed(2))
+      sourceCount: paths.length,
+      method: "evidence-grounded-assembly"
     };
   }
 
