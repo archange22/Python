@@ -1205,7 +1205,9 @@
 
   function detectQuestionType(query) {
     if (languageEngine) {
-      const parsedType = languageEngine.analyze(query).questionType;
+      const linguistic = languageEngine.analyze(query);
+      const parsedType = linguistic.questionType;
+      if (parsedType === "unknown" && linguistic.hasNegation && linguistic.speechAct === "statement") return "unknown";
       const mappedType = {
         causal: "explanation",
         summary: "explanation",
