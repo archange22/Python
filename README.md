@@ -10,6 +10,9 @@ Sun IA est une application web progressive (PWA) à identité solaire. Sa page p
 - Indexation locale du noyau documentaire de 32 fichiers Markdown : 23 leçons de cours, quatre fiches d'exercices et cinq fiches documentaires. Les imports du catalogue ne sont chargés qu'après revue explicite et présence des métadonnées de provenance, de licence, d'extraction et d'empreinte.
 - Recherche documentaire pondérée (BM25), normalisation de plusieurs abréviations françaises, rapprochement de synonymes techniques et léger signal de routage issu de la classification neuronale.
 - Analyse du type de demande : définition, explication, comparaison, procédure ou exemple ; contexte enrichi pour les demandes de suivi courtes.
+- Moteur linguistique local `sun-understanding.js` : normalisation du français, lemmatisation légère, détection des négations, des actes de langage et des types de demandes.
+- Graphe de concepts explicite reliant les notions de Python, IA, réseaux neuronaux, Discord, Web et documents ; extraction des concepts et de leurs relations sans attribuer de concept aux questions inconnues.
+- Expansion sémantique prudente des requêtes et routage thématique connectés à Sun Brain ; les termes ajoutés restent pondérés et ne remplacent pas les preuves documentaires.
 - Composition de réponses à partir de phrases pertinentes extraites de plusieurs sections, avec attribution des fichiers sources ; les comparaisons HTML/CSS/JavaScript et les procédures multi-étapes sont prises en charge.
 - Extraction d'exemples de code issus des cours, présentés avant leur explication.
 - Suivi du contexte pour les demandes de précision et réponse de non-connaissance lorsque les sources sont insuffisantes.
@@ -20,7 +23,7 @@ Sun IA est une application web progressive (PWA) à identité solaire. Sa page p
 
 **Limite importante :** ce n’est pas encore un assistant génératif comparable à ChatGPT, Claude ou Grok. Le réseau neuronal reconnaît des intentions et propose treize familles de sujets, puis la recherche documentaire sélectionne des preuves et compose des réponses à partir des passages disponibles. Cette architecture améliore le repérage du sujet, mais ne produit pas une compréhension générale du monde ni une rédaction libre de type grand modèle de langage. Sun ne peut pas garantir une réponse sur un fait absent de ses documents. Il n’apprend pas automatiquement de nouvelles connaissances à partir des conversations. Ajouter un cours à l’index améliore les documents consultables, mais ne met pas à jour les poids neuronaux.
 
-Les fichiers principaux sont \`sun-brain.js\` (classification neuronale et recherche documentaire), \`sun-ia.js\` (interface de discussion) et \`sun-ia.css\` (présentation).
+Les fichiers principaux sont `sun-understanding.js` (analyse linguistique et graphe de concepts), `sun-brain.js` (classification neuronale et recherche documentaire), `sun-ia.js` (interface de discussion) et `sun-ia.css` (présentation).
 
 ### Archive synthétique historique (hors index documentaire)
 
