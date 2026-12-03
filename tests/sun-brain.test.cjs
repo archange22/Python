@@ -151,12 +151,18 @@ async function localFetch(input) {
 function createBrain() {
   const source = fs.readFileSync(path.join(ROOT, "sun-brain.js"), "utf8");
   const understandingSource = fs.readFileSync(path.join(ROOT, "sun-understanding.js"), "utf8");
+  const memorySource = fs.readFileSync(path.join(ROOT, "sun-memory.js"), "utf8");
+  const evidenceSource = fs.readFileSync(path.join(ROOT, "sun-evidence.js"), "utf8");
+  const responseSource = fs.readFileSync(path.join(ROOT, "sun-response.js"), "utf8");
   const window = {};
   const sandbox = { window, localStorage, fetch: localFetch, URL, TextDecoder };
   vm.runInNewContext(understandingSource, sandbox, {
     filename: "sun-understanding.js",
     timeout: 10000
   });
+  vm.runInNewContext(memorySource, sandbox, { filename: "sun-memory.js", timeout: 10000 });
+  vm.runInNewContext(evidenceSource, sandbox, { filename: "sun-evidence.js", timeout: 10000 });
+  vm.runInNewContext(responseSource, sandbox, { filename: "sun-response.js", timeout: 10000 });
   vm.runInNewContext(source, sandbox, {
     filename: "sun-brain.js",
     timeout: 10000
@@ -781,4 +787,43 @@ test("Le moteur linguistique n'invente pas de concept pour une question inconnue
   const analysis = brain.analyzeQuestion("Raconte-moi la couleur exacte d'une météorite imaginaire.");
   assert.deepEqual(Array.from(analysis.linguisticAnalysis.conceptIds), []);
   assert.equal(analysis.linguisticAnalysis.primarySubject, null);
+});
+
+test("La mémoire de contexte borne l’historique, expire les anciens tours et résout les suivis", () => {
+  let clock = 1000000;
+  const manager = window.SunMemory.create({ now: () => clock, ttlMs: 60000, maxTurns: 4 });
+  const history = [
+    { role: "user", content: "Explique les boucles Python", createdAt: clock - 1000 },
+    { role: "assistant", content: "Une boucle répète des instructions.", createdAt: clock - 900 },
+    { role: "user", content: "Donne un exemple", createdAt: clock - 800 }
+  ];
+  const context = manager.resolve("et avec while ?", history);
+  assert.equal(context.used, true);
+  assert.match(context.query, /boucles Python.*while/i);
+  clock += 120000;
+  const expired = manager.resolve("et avec while ?", history);
+  assert.equal(expired.used, false);
+  assert.equal(expired.history.length, 0);
+});
+
+test("Le classement des preuves écarte les doublons et conserve la provenance", () => {
+  const ranked = brain.rankEvidence("boucle while python", [
+    { sentence: "Une boucle while répète des instructions tant que la condition est vraie.", score: 8, section: { path: "courses/python/lesson-06.md", heading: "Boucle while" } },
+    { sentence: "Une boucle while répète des instructions tant que la condition est vraie.", score: 7, section: { path: "courses/python/lesson-06.md", heading: "Boucle while" } },
+    { sentence: "Les fonctions organisent le code en blocs réutilisables.", score: 3, section: { path: "courses/python/lesson-08.md", heading: "Fonctions" } }
+  ]);
+  assert.equal(ranked.selected.length, 1);
+  assert.equal(ranked.selected[0].provenance, "courses/python/lesson-06.md");
+  assert.ok(ranked.diagnostics.candidates === 3);
+});
+
+test("Le générateur autonome refuse les preuves absentes et cite les preuves sélectionnées", () => {
+  const empty = brain.generateFromEvidence("question inconnue", "explanation", []);
+  assert.equal(empty.accepted, false);
+  const generated = brain.generateFromEvidence("boucle while", "explanation", [
+    { sentence: "Une boucle while répète des instructions.", section: { path: "courses/python/lesson-06.md" } }
+  ]);
+  assert.equal(generated.accepted, true);
+  assert.match(generated.answer, /boucle while répète/);
+  assert.match(generated.answer, /courses\/python\/lesson-06\.md/);
 });
