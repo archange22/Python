@@ -193,11 +193,24 @@
     const negations=tokens.filter(token=>["pas","jamais","plus","aucun","aucune","ni","sans"].includes(token));
     const keywords=Array.from(new Set(lemmas.filter(token=>token.length>2&&!STOP.has(token)&&!["cela","est","avoir","etre"].includes(token))));
     const concepts=conceptsIn(normalized), relations=relationsIn(normalized,concepts);
+    const conceptConnections=[];
+    if(concepts.length<=8){
+      for(let i=0;i<concepts.length;i++){
+        for(let j=i+1;j<concepts.length;j++){
+          relationPaths(concepts[i].id,concepts[j].id,3).forEach(connection=>{
+            conceptConnections.push({
+              from:connection.from,to:connection.to,length:connection.length,
+              path:connection.path,confidence:connection.length===1?.86:connection.length===2?.68:.5
+            });
+          });
+        }
+      }
+    }
     const clauses=String(text||"").split(/[,;.!?]+|\bmais\b|\bpuis\b|\bensuite\b/i).map(part=>part.trim()).filter(Boolean);
     const followUp=tokens.length<=6&&/\b(exemple|pourquoi|comment|ensuite|plus simple|developpe|continue|celui ci|celle ci|lequel|laquelle|et ca|et pour|et si)\b/.test(normalized);
     const first=String(text||"").trim();
     const speechAct=!first?"empty":(/[?？]\s*$/.test(first)||/^(qui|que|quoi|quel|quelle|comment|pourquoi|ou|quand|combien|c est quoi|ce est quoi|qu est ce)\b/.test(normalized))?"question":/^(explique|donne|montre|aide|dis|compare|resume|traduis|calcule|fais|ecris|construis|cree|analyse|cherche)\b/.test(normalized)?"directive":"statement";
-    return {version:VERSION,normalized,tokens,lemmas,keywords,negations,hasNegation:negations.length>0||/\bne\b/.test(normalized),speechAct,questionType:questionType(text),concepts,relations,clauses,followUp,needsContext:followUp,primarySubject:concepts.length?concepts[0].subject:null,conceptIds:concepts.map(item=>item.id)};
+    return {version:VERSION,normalized,tokens,lemmas,keywords,negations,hasNegation:negations.length>0||/\bne\b/.test(normalized),speechAct,questionType:questionType(text),concepts,relations,conceptConnections,clauses,followUp,needsContext:followUp,primarySubject:concepts.length?concepts[0].subject:null,conceptIds:concepts.map(item=>item.id)};
   }
   function semanticTerms(text) {
     const result=analyze(text),terms=new Set(result.keywords);
