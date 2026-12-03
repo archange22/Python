@@ -1812,6 +1812,34 @@
     }
     let savedName = "";
     try { savedName = localStorage.getItem("sun-ia-user-name") || ""; } catch (_) {}
+
+    const rememberMatch = text.match(/^(?:souviens toi que|memorise que|garde en memoire que|retiens que)\s+(.+)$/);
+    if (rememberMatch) {
+      const note = String(message).trim().replace(/^(?:souviens[- ]toi que|mémorise que|memorise que|garde en mémoire que|garde en memoire que|retiens que)\s+/i, "");
+      const saved = memoryEngine ? memoryEngine.remember(note, { category: "note explicite" }) : { saved: false };
+      if (saved.saved) return "J’ai enregistré cette note dans la mémoire locale de cet appareil. Tu pourras me demander de te la rappeler ou de l’oublier.";
+      return saved.reason === "sensitive-content"
+        ? "Je n’enregistre pas les mots de passe, jetons, clés privées ou adresses e-mail dans cette mémoire."
+        : "Je n’ai pas pu enregistrer cette note. Vérifie qu’elle n’est ni vide ni trop longue.";
+    }
+    if (/^(?:oublie tout ce que tu as memorise|efface toutes mes notes|oublie toutes mes notes memorisees)$/.test(text)) {
+      if (memoryEngine) memoryEngine.clear();
+      return "Les notes explicitement mémorisées ont été effacées de la mémoire locale.";
+    }
+    if (/^(?:quelles notes as tu memorisees|que retiens tu|liste mes notes memorisees)$/.test(text)) {
+      const notes = memoryEngine ? memoryEngine.list() : [];
+      return notes.length
+        ? "Voici les notes que tu m’as explicitement demandé de retenir :\n\n" + notes.map(item => "- " + item.text).join("\n")
+        : "Je n’ai aucune note enregistrée dans la mémoire locale.";
+    }
+    const forgetMatch = text.match(/^oublie (?:la note|que)\s+(.+)$/);
+    if (forgetMatch) {
+      const count = memoryEngine ? memoryEngine.forgetMatching(forgetMatch[1]) : 0;
+      return count
+        ? "J’ai oublié la note correspondante dans la mémoire locale."
+        : "Je n’ai pas trouvé de note correspondant à cette demande.";
+    }
+
     const greeting = /\b(bonjour|salut|yo|coucou|hello|hey|bonsoir|wesh|cc)\b/.test(text);
     const how = /\b(ca va|comment vas tu|comment tu vas|tu vas bien|comment allez vous)\b/.test(text);
     const asksName = /\b(ton nom|ton prenom|tu t appelles|tu appelles comment|comment dois je t appeler|comment t appelles tu)\b/.test(text);
@@ -1866,6 +1894,7 @@
     rememberContext: (value, metadata) => memoryEngine ? memoryEngine.remember(value, metadata) : { saved: false, reason: "memory-unavailable" },
     recallContext: (query, options) => memoryEngine ? memoryEngine.recall(query, options) : [],
     forgetContext: id => memoryEngine ? memoryEngine.forget(id) : false,
+    forgetMatchingContext: value => memoryEngine ? memoryEngine.forgetMatching(value) : 0,
     listContextMemories: () => memoryEngine ? memoryEngine.list() : [],
     rankEvidence: (query, items, options) => evidenceEngine ? evidenceEngine.rank(query, items, options) : { selected: items || [], rejected: [], diagnostics: null },
     generateFromEvidence: (query, type, evidence) => responseEngine ? responseEngine.generate({ query, type, evidence }) : null,
