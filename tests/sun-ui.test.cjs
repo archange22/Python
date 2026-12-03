@@ -22,7 +22,7 @@ test("Le moteur linguistique est chargé avant Sun Brain et disponible hors conn
 });
 
 test("Les scripts JavaScript de Sun et de l'application sont syntaxiquement valides", () => {
-  for (const file of ["sun-brain.js", "sun-ia.js", "app.js", "sw.js"]) {
+  for (const file of ["sun-memory.js", "sun-evidence.js", "sun-response.js", "sun-brain.js", "sun-ia.js", "app.js", "sw.js"]) {
     assert.doesNotThrow(() => new Function(read(file)), file + " doit être analysable");
   }
 });
@@ -62,8 +62,9 @@ test("Les réponses affichent le code, les sources et échappent le contenu", ()
 });
 
 test("Le Service Worker utilise le cache actualisé", () => {
-  assert.match(sw, /academique-shell-v30/);
+  assert.match(sw, /academique-shell-v31/);
   assert.match(sw, /knowledge\/catalog\.json/);
+  assert.match(sw, /knowledge\/french-math-foundations\.md/);
 });
 
 test("Le Service Worker exige provenance, licence et extraction vérifiées avant le cache", () => {
