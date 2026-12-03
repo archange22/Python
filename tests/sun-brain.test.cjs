@@ -791,7 +791,7 @@ test("Le moteur linguistique n'invente pas de concept pour une question inconnue
 
 test("La mémoire de contexte borne l’historique, expire les anciens tours et résout les suivis", () => {
   let clock = 1000000;
-  const manager = window.SunMemory.create({ now: () => clock, ttlMs: 60000, maxTurns: 4 });
+  const manager = brain.createContextManager({ now: () => clock, ttlMs: 60000, maxTurns: 4 });
   const history = [
     { role: "user", content: "Explique les boucles Python", createdAt: clock - 1000 },
     { role: "assistant", content: "Une boucle répète des instructions.", createdAt: clock - 900 },
