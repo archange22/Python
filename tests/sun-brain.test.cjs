@@ -552,6 +552,31 @@ test("Le classificateur neuronal distingue les formulations hors jeu d'entraîne
   });
 });
 
+test("La calibration réduit la confiance brute et expose les preuves lexicales", () => {
+  const prediction = brain.classifyIntent("comment écrire une fonction python avec def et return");
+  assert.equal(prediction.accepted, true);
+  assert.ok(prediction.confidence > 0 && prediction.confidence <= prediction.rawConfidence);
+  assert.ok(prediction.evidenceCoverage >= 0.2);
+  assert.ok(prediction.margin >= 0);
+  assert.equal(typeof prediction.candidateIntent, "string");
+});
+
+test("Le classificateur rejette les entrées sans tokens connus plutôt que d'inventer une intention", () => {
+  const prediction = brain.classifyIntent("xqzv blorf quentaz");
+  assert.equal(prediction.accepted, false);
+  assert.equal(prediction.intent, null);
+  assert.equal(prediction.confidence, 0);
+  assert.equal(prediction.reason, "insufficient_known_tokens");
+});
+
+test("Les analyses exposent le candidat neuronal et son niveau de preuve", () => {
+  const analysis = brain.analyzeQuestion("comment créer une fonction python");
+  assert.equal(typeof analysis.neuralAccepted, "boolean");
+  assert.equal(typeof analysis.neuralCandidate, "string");
+  assert.ok(analysis.neuralEvidenceCoverage >= 0);
+  assert.ok(analysis.neuralMargin >= 0);
+});
+
 test("Le type de question distingue expliquer un fonctionnement et demander une action", () => {
   assert.equal(brain.analyzeQuestion("comment fonctionne un neurone artificiel").questionType, "explanation");
   assert.equal(brain.analyzeQuestion("mon téléphone ne fonctionne plus, comment le dépanner").questionType, "procedure");
