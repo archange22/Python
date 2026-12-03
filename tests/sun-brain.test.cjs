@@ -680,6 +680,7 @@ test("Le moteur linguistique normalise les formulations françaises et les varia
 test("Le moteur linguistique détecte une négation sans la transformer en intention positive", () => {
   const analysis = brain.analyzeQuestion("Je ne veux pas créer une IA sans API.");
   assert.equal(analysis.linguisticAnalysis.hasNegation, true);
+  assert.equal(analysis.linguisticAnalysis.questionType, "unknown");
   assert.ok(analysis.linguisticAnalysis.negations.includes("pas"));
   assert.ok(analysis.linguisticAnalysis.conceptIds.includes("ai"));
 });
