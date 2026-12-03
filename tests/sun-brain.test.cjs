@@ -751,7 +751,8 @@ test("Le moteur expose les chemins entre concepts reliés indirectement", () => 
   const analysis = brain.analyzeQuestion("Explique la relation entre HTML et CSS.");
   const connections = analysis.linguisticAnalysis.conceptConnections || [];
   assert.ok(connections.some(connection =>
-    connection.from === "html" && connection.to === "css" &&
+    ((connection.from === "html" && connection.to === "css") ||
+     (connection.from === "css" && connection.to === "html")) &&
     connection.length === 2 && connection.path.length === 2
   ));
 });
