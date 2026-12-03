@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  const languageEngine = window.SunUnderstanding || null;
   const paths = [
     "courses/ia/lesson-01.md", "courses/ia/lesson-02.md",
     "courses/ia/lesson-03.md", "courses/ia/lesson-04.md", "courses/ia/lesson-05.md", "courses/ia/lesson-06.md", "courses/ia/lesson-07.md", "courses/ia/lesson-08.md", "courses/ia/lesson-09.md", "courses/ia/lesson-10.md",
@@ -394,7 +395,13 @@
       ["topic_general", () => includes("discussion libre", "discuter", "echanger", "culture generale", "avis equilibre", "parler simplement")]
     ];
     const match = hints.find(([, matches]) => matches());
-    return match ? SUBJECTS[match[0]] : null;
+    if (match) return SUBJECTS[match[0]];
+    if (languageEngine) {
+      const semantic = languageEngine.analyze(query);
+      const mapped = semantic.concepts.find(item => item.subject && Object.values(SUBJECTS).some(subject => subject.id === item.subject));
+      if (mapped) return Object.values(SUBJECTS).find(subject => subject.id === mapped.subject) || null;
+    }
+    return null;
   }
 
   function subjectFromPath(path, heading) {
@@ -991,6 +998,14 @@
         if (!STOP_QUERY_WORDS.has(key)) weighted.set(key, Math.max(weighted.get(key) || 0, 0.48));
       });
     });
+    if (languageEngine) {
+      languageEngine.semanticTerms(query).forEach(term => {
+        const key = canonicalToken(term);
+        if (key.length > 2 && !STOP_QUERY_WORDS.has(key) && !base.includes(key)) {
+          weighted.set(key, Math.max(weighted.get(key) || 0, 0.32));
+        }
+      });
+    }
     return { base, weighted };
   }
 
@@ -1189,6 +1204,17 @@
   }
 
   function detectQuestionType(query) {
+    if (languageEngine) {
+      const parsedType = languageEngine.analyze(query).questionType;
+      const mappedType = {
+        causal: "explanation",
+        summary: "explanation",
+        translation: "procedure",
+        opinion: "explanation",
+        troubleshooting: "procedure"
+      }[parsedType] || parsedType;
+      if (["comparison", "definition", "example", "procedure", "explanation"].includes(mappedType)) return mappedType;
+    }
     const text = norm(query);
     if (/\b(difference|diff|comparer|compare|comparaison|versus|vs|opposer)\b/.test(text) ||
         /\bentre\b.*\bet\b/.test(text)) return "comparison";
@@ -1796,7 +1822,8 @@
         confidence: topic ? topic.confidence : 0,
         source: topic ? topic.source : null,
         neuralClass: prediction.intent,
-        neuralConfidence: prediction.confidence
+        neuralConfidence: prediction.confidence,
+        linguisticAnalysis: languageEngine ? languageEngine.analyze(query) : null
       };
     },
     modelInfo: {
