@@ -1,4 +1,4 @@
-const STATIC_CACHE = "academique-shell-v30";
+const STATIC_CACHE = "academique-shell-v31";
 const PDF_CACHE = "academique-pdf-v2";
 const APP_FILES = [
   "./",
@@ -67,6 +67,7 @@ const APP_FILES = [
   "./knowledge/web-practices.md",
   "./knowledge/discord-development.md",
   "./knowledge/security-and-privacy.md",
+  "./knowledge/french-math-foundations.md",
   "./apps/python-console-3/index.html",
   "./apps/python-console-3/styles.css",
   "./apps/python-console-3/app.js",
