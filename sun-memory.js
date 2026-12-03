@@ -150,7 +150,11 @@
     function forget(id) {
       const before = facts.length;
       facts = facts.filter(item => item.id !== id);
-      if (facts.length !== before) saveFacts();
+      if (facts.length !== before) {
+        if (!facts.length && storage && typeof storage.removeItem === "function") {
+          try { storage.removeItem(STORAGE_KEY); } catch (_) { saveFacts(); }
+        } else saveFacts();
+      }
       return facts.length !== before;
     }
 
