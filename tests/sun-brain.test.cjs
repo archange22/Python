@@ -150,8 +150,14 @@ async function localFetch(input) {
 
 function createBrain() {
   const source = fs.readFileSync(path.join(ROOT, "sun-brain.js"), "utf8");
+  const understandingSource = fs.readFileSync(path.join(ROOT, "sun-understanding.js"), "utf8");
   const window = {};
-  vm.runInNewContext(source, { window, localStorage, fetch: localFetch, URL, TextDecoder }, {
+  const sandbox = { window, localStorage, fetch: localFetch, URL, TextDecoder };
+  vm.runInNewContext(understandingSource, sandbox, {
+    filename: "sun-understanding.js",
+    timeout: 10000
+  });
+  vm.runInNewContext(source, sandbox, {
     filename: "sun-brain.js",
     timeout: 10000
   });
@@ -660,4 +666,45 @@ test("L’import local applique une limite de taille avant de lire le fichier", 
   assert.equal(staged.accepted.length, 0);
   assert.match(staged.rejected[0].reason, /512 Kio/);
   assert.equal(readAttempted, false);
+});
+
+
+test("Le moteur linguistique normalise les formulations françaises et les variantes courantes", () => {
+  const analysis = brain.analyzeQuestion("Explique-moi les réseaux de neurones, s'il te plaît.");
+  assert.ok(analysis.linguisticAnalysis);
+  assert.equal(analysis.linguisticAnalysis.version, "1.0.0");
+  assert.ok(analysis.linguisticAnalysis.normalized.includes("reseaux de neurones"));
+  assert.ok(analysis.linguisticAnalysis.conceptIds.includes("neural-network"));
+});
+
+test("Le moteur linguistique détecte une négation sans la transformer en intention positive", () => {
+  const analysis = brain.analyzeQuestion("Je ne veux pas créer une IA sans API.");
+  assert.equal(analysis.linguisticAnalysis.hasNegation, true);
+  assert.ok(analysis.linguisticAnalysis.negations.includes("pas"));
+  assert.ok(analysis.linguisticAnalysis.conceptIds.includes("ai"));
+});
+
+test("Le graphe sémantique relie correctement un neurone à un réseau de neurones", () => {
+  const analysis = brain.analyzeQuestion("Pourquoi le neurone fait partie du réseau de neurones ?");
+  assert.equal(analysis.questionType, "explanation");
+  assert.ok(analysis.linguisticAnalysis.conceptIds.includes("neuron"));
+  assert.ok(analysis.linguisticAnalysis.conceptIds.includes("neural-network"));
+  assert.ok(analysis.linguisticAnalysis.relations.some(item =>
+    item.from === "neuron" && item.to === "neural-network" && item.type === "part_of"
+  ));
+});
+
+test("Le moteur linguistique distingue les comparaisons et les demandes de suivi", () => {
+  const comparison = brain.analyzeQuestion("Quelle est la différence entre HTML et CSS ?");
+  assert.equal(comparison.questionType, "comparison");
+  assert.ok(comparison.linguisticAnalysis.conceptIds.includes("html"));
+  assert.ok(comparison.linguisticAnalysis.conceptIds.includes("css"));
+  const followUp = brain.analyzeQuestion("Donne un exemple.");
+  assert.equal(followUp.linguisticAnalysis.needsContext, true);
+});
+
+test("Le moteur linguistique n'invente pas de concept pour une question inconnue", () => {
+  const analysis = brain.analyzeQuestion("Raconte-moi la couleur exacte d'une météorite imaginaire.");
+  assert.deepEqual(Array.from(analysis.linguisticAnalysis.conceptIds), []);
+  assert.equal(analysis.linguisticAnalysis.primarySubject, null);
 });
