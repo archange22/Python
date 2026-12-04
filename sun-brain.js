@@ -1775,17 +1775,13 @@
         });
       let example = null;
       for (const section of exampleSections) {
-        const rawSentences = String(section.body || "")
-          .replace(/\r/g, "")
-          .split(/(?<=[.!?])\s+|\n+/)
-          .map(value => value.replace(/^[-*]\s*/, "").trim())
-          .filter(value => value.length >= 24 && value.length <= 500);
-        const sentence = rawSentences.find(value =>
-          /\b(examples?|par exemple)\b/i.test(value) &&
-          !/^(?:avant|quelle valeur|reponds|essaie|complete|objectif|exemple de demande)/i.test(norm(value)) &&
-          !chosen.some(item => norm(item.sentence) === norm(value))
-        );
-        if (sentence) {
+        const rawText = String(section.body || "").replace(/\s+/g, " ").trim();
+        const match = rawText.match(/[^.!?]{0,180}\bexemples?\b[^.!?]{0,220}[.!?]?/i) ||
+          rawText.match(/[^.!?]{0,180}\bpar exemple\b[^.!?]{0,220}[.!?]?/i);
+        const sentence = match ? match[0].replace(/^[#\-\s]+/, "").trim() : "";
+        if (sentence.length >= 24 && sentence.length <= 500 &&
+            !/^(?:avant|quelle valeur|reponds|essaie|complete|objectif|exemple de demande)/i.test(norm(sentence)) &&
+            !chosen.some(item => norm(item.sentence) === norm(sentence))) {
           example = {
             sentence, section,
             score: result.best.score * 0.48, matched: []
