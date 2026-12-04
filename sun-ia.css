@@ -1329,3 +1329,69 @@ body.sun-chat-mode .bottom-nav { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .sun-thinking i { animation: none; opacity: .7; }
 }
+
+
+/* SUN local learning panel */
+.sun-learning-panel {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--line, rgba(255,255,255,.12));
+  border-radius: 1rem;
+  background: rgba(255,255,255,.025);
+}
+.sun-learning-panel summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.sun-learning-panel > p {
+  color: var(--muted, #a5a7b3);
+  font-size: .88rem;
+  line-height: 1.55;
+}
+.sun-learning-panel form {
+  display: grid;
+  gap: .65rem;
+  margin-top: .85rem;
+}
+.sun-learning-panel label {
+  font-size: .84rem;
+  font-weight: 600;
+}
+.sun-learning-panel textarea {
+  width: 100%;
+  min-height: 5rem;
+  padding: .75rem;
+  border: 1px solid var(--line, rgba(255,255,255,.14));
+  border-radius: .7rem;
+  color: inherit;
+  background: rgba(0,0,0,.16);
+  resize: vertical;
+  font: inherit;
+}
+.sun-learning-panel .sun-learning-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: .55rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.sun-learning-panel .sun-learning-confirm input {
+  margin-top: .18rem;
+  flex: 0 0 auto;
+}
+.sun-learning-panel form button {
+  justify-self: start;
+  padding: .7rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  color: #111;
+  background: var(--accent, #f1b75b);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.sun-learning-notice {
+  margin: .8rem 0 0;
+  font-size: .85rem;
+  line-height: 1.5;
+}
