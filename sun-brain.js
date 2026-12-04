@@ -1927,6 +1927,7 @@
   function searchDocs(query) {
     const result = retrieveDocs(query);
     if (!result) {
+      if (learningEngine) learningEngine.prepare();
       const draft = generatorEngine ? generatorEngine.generate(query) : null;
       if (draft && draft.accepted) {
         return "Brouillon généré librement par mon petit réseau neuronal (sans source documentaire vérifiée) :\n\n" +
@@ -2086,7 +2087,11 @@
     listContextMemories: () => memoryEngine ? memoryEngine.list() : [],
     rankEvidence: (query, items, options) => evidenceEngine ? evidenceEngine.rank(query, items, options) : { selected: items || [], rejected: [], diagnostics: null },
     generateFromEvidence: (query, type, evidence) => responseEngine ? responseEngine.generate({ query, type, evidence }) : null,
-    generateFreeText: (query, options) => generatorEngine ? generatorEngine.generate(query, options) : { accepted:false, reason:"generator-unavailable", text:"" },
+    generateFreeText: (query, options) => {
+      if (learningEngine) learningEngine.prepare();
+      return generatorEngine ? generatorEngine.generate(query, options)
+        : { accepted:false, reason:"generator-unavailable", text:"" };
+    },
     learnFromExample: (question, answer, approved) => learningEngine
       ? learningEngine.teach(question, answer, approved)
       : { saved:false, reason:"learning-unavailable" },
