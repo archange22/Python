@@ -1764,29 +1764,38 @@
     // even when the example sentence does not repeat the exact query terms.
     if (type === "explanation" && chosen.length < maxItems && result.best) {
       const subjectPrefix = result.best.section.path.split("/").slice(0, 2).join("/") + "/";
-      const exampleSections = (result.candidates || [result.best])
-        .filter(candidate => candidate.section && candidate.section.path.startsWith(subjectPrefix));
+      const exampleSections = searchIndex
+        .filter(item => item.section.path.startsWith(subjectPrefix))
+        .map(item => item.section)
+        .sort((a, b) => {
+          const score = section => queryData.base.filter(token =>
+            tokenizeField(section.heading + " " + section.title).includes(token)
+          ).length;
+          return score(b) - score(a);
+        });
       let example = null;
-      for (const candidate of exampleSections) {
-        const headingTokens = tokenizeField(candidate.section.heading + " " + candidate.section.title);
-        const headingMatch = queryData.base.some(token => headingTokens.includes(token));
-        if (candidate.score < result.best.score * 0.12 && !headingMatch) continue;
-        const sentence = answerSentences(candidate.section).find(value =>
-          /\b(examples?|par exemple)\b/i.test(value) &&
-          !/^(?:avant|quelle valeur|reponds|essaie|complete|objectif)/i.test(norm(value)) &&
+      for (const section of exampleSections) {
+        const rawSentences = String(section.body || "")
+          .replace(/\\r/g, "")
+          .split(/(?<=[.!?])\\s+|\\n+/)
+          .map(value => value.replace(/^[-*]\\s*/, "").trim())
+          .filter(value => value.length >= 24 && value.length <= 500);
+        const sentence = rawSentences.find(value =>
+          /\\b(examples?|par exemple)\\b/i.test(value) &&
+          !/^(?:avant|quelle valeur|reponds|essaie|complete|objectif|exemple de demande)/i.test(norm(value)) &&
           !chosen.some(item => norm(item.sentence) === norm(value))
         );
         if (sentence) {
           example = {
-            sentence, section: candidate.section,
-            score: candidate.score * 0.72, matched: []
+            sentence, section,
+            score: result.best.score * 0.48, matched: []
           };
           break;
         }
       }
       if (!example) {
         const item = evidence.find(value =>
-          /\b(examples?|par exemple)\b/i.test(value.sentence) &&
+          /\\b(examples?|par exemple)\\b/i.test(value.sentence) &&
           value.section.path.startsWith(subjectPrefix) &&
           !chosen.some(existing => norm(existing.sentence) === norm(value.sentence))
         );
