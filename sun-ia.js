@@ -301,7 +301,7 @@
   function welcomeMarkup() {
     return '<section class="sun-welcome">' +
       '<div class="sun-emblem" aria-hidden="true"><span class="sun-emblem-core"></span><span class="sun-emblem-orbit orbit-a"></span><span class="sun-emblem-orbit orbit-b"></span></div>' +
-      '<span class="sun-welcome-kicker">SUN BRAIN · RÉSEAU NEURONAL 0.0.3</span>' +
+      '<span class="sun-welcome-kicker">SUN BRAIN · MOTEUR DE RAISONNEMENT 0.1.0</span>' +
       '<h1>Bonjour, je suis<br><span>Sun IA.</span></h1>' +
       '<p>Pose une question, demande une explication ou poursuis un sujet. Sun analyse le type de demande, repère le domaine et recherche des passages dans sa bibliothèque locale.</p>' +
       '<div class="sun-welcome-stats" aria-label="Fonctionnement de Sun">' +
@@ -375,7 +375,7 @@
               '<button class="sun-menu-button" type="button" data-sun-action="toggle-sidebar" aria-label="Ouvrir la navigation">☰</button>' +
               '<div><strong>Sun IA</strong><span>Sun Brain · conversation et cours locaux</span></div>' +
             '</div>' +
-            '<div class="sun-main-actions"><span class="sun-mode-pill"><i></i> Sun Brain · local · 0.0.3</span><button class="sun-header-new" type="button" data-sun-action="new-chat">＋ <span>Nouveau chat</span></button></div>' +
+            '<div class="sun-main-actions"><span class="sun-mode-pill"><i></i> Sun Brain · local · 0.1.0</span><button class="sun-header-new" type="button" data-sun-action="new-chat">＋ <span>Nouveau chat</span></button></div>' +
           '</header>' +
           '<section class="sun-conversation-area" id="sunConversationArea">' + conversationMarkup(chat) + '</section>' +
           '<footer class="sun-composer-wrap">' +
