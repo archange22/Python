@@ -1711,9 +1711,17 @@
     const first = direct[0] || evidence[0];
     if (first) chosen.push(first);
     if (type === "definition" && first && /\bcondition\b/i.test(first.sentence)) {
-      const ifSupport = direct.find(item =>
-        item.section.path === first.section.path && /\bmot[- ]clé if\b/i.test(item.sentence)
+      // A definition can need a short, source-local complement even when that
+      // sentence does not repeat the exact query terms (for example, "if").
+      const ifSentence = answerSentences(first.section).find(sentence =>
+        /\bmot[- ]clé if\b/i.test(sentence)
       );
+      const ifSupport = ifSentence ? {
+        sentence: ifSentence,
+        section: first.section,
+        score: first.score * 0.9,
+        matched: []
+      } : null;
       if (ifSupport && !chosen.some(item => norm(item.sentence) === norm(ifSupport.sentence))) chosen.push(ifSupport);
     }
     const maxItems = type === "definition" ? 2 : type === "explanation" ? 5 : 3;
