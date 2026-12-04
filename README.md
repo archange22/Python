@@ -141,3 +141,13 @@ Ces évolutions améliorent l'organisation du contexte et la construction de ré
 - Une demande composée avec « puis », « ensuite », « mais » ou « et aussi » peut être décomposée en sous-questions avec leur type et les concepts détectés.
 
 **Limite :** la contradiction détectée est une opposition de relations représentées par les règles du graphe ; ce n'est pas une vérification de vérité générale. Les nuances, ironies, citations et négations complexes peuvent encore nécessiter une analyse humaine.
+
+
+### SUN Brain 0.0.8 — mémoire intégrée à la recherche
+
+- Les notes explicitement mémorisées sont recherchées avec la question courante.
+- Les notes pertinentes ajoutent des termes de contexte faiblement pondérés au classement documentaire ; elles ne sont jamais injectées comme preuves ni présentées comme sources.
+- Les diagnostics de recherche indiquent les notes consultées par identifiant, catégorie et score de correspondance.
+- Une commande conversationnelle permet de retrouver des notes liées à un sujet, en plus de la liste complète et des commandes d'oubli déjà présentes.
+
+**Limite :** la mémoire reste locale à l'appareil et repose sur des correspondances lexicales simples. Elle ne constitue pas une mémoire sémantique universelle et ne doit pas être traitée comme une source factuelle vérifiée.
