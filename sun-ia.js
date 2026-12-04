@@ -10,6 +10,7 @@
   let pendingLocalImports = [];
   let rejectedLocalImports = [];
   let localImportNotice = "";
+  let learningNotice = "";
 
   function safeRead() {
     try {
@@ -318,6 +319,18 @@
         '<a href="#bibliotheque"><span aria-hidden="true">▤</span> Parcourir les cours et PDF <span>↗</span></a>' +
       '</div>' +
       '<div class="sun-demo-warning"><span aria-hidden="true">ⓘ</span><span><strong>Comment Sun répond.</strong> L’analyse linguistique repère l’intention, les contraintes et les références au contexte. Les réponses issues des cours restent prioritaires et sont sourcées. En l’absence de preuve, un petit réseau MLP local peut produire un brouillon libre : ce texte n’est pas vérifié et ne possède pas la fiabilité d’un grand modèle de langage.</span></div>' +
+      '<details class="sun-learning-panel"><summary>Enseigner un exemple à Sun</summary>' +
+        '<p>Ajoute toi-même une question et une réponse exacte. Seuls les exemples approuvés explicitement sont utilisés pour l’entraînement local.</p>' +
+        '<form id="sunLearningForm">' +
+          '<label for="sunLearningQuestion">Question d’exemple</label>' +
+          '<textarea id="sunLearningQuestion" maxlength="700" required placeholder="Ex. : Qu’est-ce qu’une variable en Python ?"></textarea>' +
+          '<label for="sunLearningAnswer">Réponse de référence</label>' +
+          '<textarea id="sunLearningAnswer" maxlength="1200" required placeholder="Écris une réponse correcte, claire et originale."></textarea>' +
+          '<label class="sun-learning-confirm"><input id="sunLearningConfirmed" type="checkbox" required> Je confirme que ce contenu est original ou autorisé à être réutilisé, et qu’il ne contient aucune donnée personnelle, conversation privée ou secret.</label>' +
+          '<button type="submit">Approuver et entraîner localement</button>' +
+        '</form>' +
+        (learningNotice ? '<p class="sun-learning-notice" role="status">' + escapeHtml(learningNotice) + '</p>' : '') +
+      '</details>' +
     '</section>';
   }
 
@@ -594,6 +607,41 @@
   });
 
   document.addEventListener("submit", event => {
+    if (event.target && event.target.id === "sunLearningForm") {
+      event.preventDefault();
+      const question = document.querySelector("#sunLearningQuestion");
+      const answer = document.querySelector("#sunLearningAnswer");
+      const confirmed = document.querySelector("#sunLearningConfirmed");
+      if (!question || !answer || !confirmed || !confirmed.checked) {
+        learningNotice = "La confirmation explicite est obligatoire.";
+        render();
+        return;
+      }
+      if (!window.SunBrain) {
+        learningNotice = "Le moteur neuronal est indisponible.";
+      } else {
+        const result = window.SunBrain.learnFromExample(question.value, answer.value, true);
+        if (result.saved) {
+          const status = window.SunBrain.learningStatus();
+          const report = result.training || {};
+          learningNotice = "Exemple approuvé et entraînement local effectué. Exemples validés : " +
+            status.approvedExamples + ". Échantillons d’entraînement : " +
+            (report.trainingSamples || "indisponible") + ". Perte de validation : " +
+            (report.validationLoss == null ? "non mesurée" : report.validationLoss) +
+            ". Les réponses futures restent à vérifier.";
+        } else if (result.reason === "sensitive-content-rejected") {
+          learningNotice = "Contenu refusé : données sensibles ou informations de contact détectées.";
+        } else if (result.reason === "duplicate-question") {
+          learningNotice = "Cette question existe déjà dans les exemples approuvés.";
+        } else if (result.reason === "invalid-example-length") {
+          learningNotice = "La question ou la réponse ne respecte pas les limites de longueur.";
+        } else {
+          learningNotice = "Exemple non enregistré : " + String(result.reason || "erreur inconnue") + ".";
+        }
+      }
+      render();
+      return;
+    }
     if (event.target && event.target.id === "sunComposer") {
       event.preventDefault();
       sendMessage();
