@@ -205,3 +205,32 @@ test("L'expansion sémantique récupère des termes voisins du graphe", () => {
   ));
   assert.ok(expansion.every(item => item.weight > 0 && item.weight <= 0.18));
 });
+
+
+test("Le tokenizer français et le décodeur restent contraints aux preuves", () => {
+  const Response = loadModule("sun-response.js", "SunResponse");
+  assert.deepEqual(
+    Array.from(Response.tokenize("Équations, fractions !")),
+    ["equations", ",", "fractions", "!"]
+  );
+
+  const first = "Une fraction représente un quotient entre deux nombres avec un dénominateur non nul.";
+  const second = "Le dénominateur indique en combien de parts égales l'unité est partagée.";
+  const prepared = Response.plan({
+    query: "fraction dénominateur",
+    type: "definition",
+    evidence: [
+      { sentence: first, section: { path: "knowledge/french-math-foundations.md" }, evidenceScore: 8 },
+      { sentence: second, section: { path: "courses/mathematiques.md" }, evidenceScore: 5 },
+      { sentence: first, section: { path: "knowledge/french-math-foundations.md" }, evidenceScore: 7 }
+    ]
+  });
+  assert.equal(prepared.accepted, true);
+  assert.equal(prepared.claims.length, 2);
+  const decoded = Response.decode(prepared);
+  assert.equal(decoded.method, "evidence-constrained-decoder");
+  assert.equal(decoded.generation, "extractive-template");
+  assert.ok(decoded.answer.includes(first));
+  assert.ok(decoded.answer.includes(second));
+  assert.match(decoded.answer, /Sources :/);
+});
