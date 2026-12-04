@@ -1887,7 +1887,7 @@
     if (recallMatch) {
       const notes = memoryEngine ? memoryEngine.recall(recallMatch[1], { limit: 3 }) : [];
       return notes.length
-        ? "Voici les notes mémorisées qui correspondent à ta demande :\\n\\n" + notes.map(item => "- " + item.text).join("\\n")
+        ? "Voici les notes mémorisées qui correspondent à ta demande :\n\n" + notes.map(item => "- " + item.text).join("\n")
         : "Je n’ai pas trouvé de note mémorisée correspondant à ce sujet.";
     }
     const forgetMatch = text.match(/^oublie (?:la note|que)\s+(.+)$/);
