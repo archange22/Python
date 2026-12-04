@@ -12,7 +12,7 @@
   ];
   const LEMMAS = {
     explique:"expliquer", expliques:"expliquer", expliquer:"expliquer",
-    crée:"creer", créez:"creer", créer:"creer", créent:"creer",
+    cree:"creer", crees:"creer", creez:"creer", creent:"creer", creer:"creer",
     fais:"faire", fait:"faire", faire:"faire", faites:"faire",
     veux:"vouloir", veut:"vouloir", veulent:"vouloir", voudrais:"vouloir",
     peux:"pouvoir", peut:"pouvoir", pouvez:"pouvoir", pourraient:"pouvoir",
@@ -20,7 +20,7 @@
     comprend:"comprendre", comprends:"comprendre", comprendre:"comprendre",
     rédige:"rediger", rédiger:"rediger", écris:"ecrire", écrire:"ecrire",
     compare:"comparer", comparer:"comparer", ajoute:"ajouter", ajouter:"ajouter",
-    améliore:"ameliorer", améliorer:"ameliorer", fonctionne:"fonctionner",
+    ameliore:"ameliorer", ameliorer:"ameliorer", fonctionne:"fonctionner",
     développe:"developper", developpe:"developper", développer:"developper"
   };
   const ACTIONS = new Set(("aide analyser apprendre ajouter ameliorer calculer comparer comprendre construire corriger creer definir depanner decrire developper expliquer generer installer presenter programmer rediger resoudre structurer traduire utiliser verifier").split(" "));
