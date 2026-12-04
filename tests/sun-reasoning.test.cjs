@@ -229,7 +229,7 @@ test("Le tokenizer français et le décodeur restent contraints aux preuves", ()
   assert.equal(prepared.claims.length, 2);
   const decoded = Response.write(prepared);
   assert.equal(decoded.method, "semantic-plan-and-source-grounded-writing");
-  assert.equal(decoded.generation, "structured-synthesis-v2");
+  assert.equal(decoded.generation, "structured-synthesis-v3");
   assert.ok(decoded.answer.toLowerCase().includes(first.toLowerCase()));
   assert.ok(decoded.answer.toLowerCase().includes(second.toLowerCase()));
   assert.match(decoded.answer, /Sources? :/);
@@ -261,7 +261,7 @@ test("SUN rédige une réponse en plusieurs parties à partir de son plan séman
     ]
   });
   assert.equal(answer.accepted, true);
-  assert.equal(answer.generation, "structured-synthesis-v2");
+  assert.equal(answer.generation, "structured-synthesis-v3");
   assert.equal(answer.reasoning.questionCount, 2);
   assert.equal(answer.reasoning.answeredParts, 2);
   assert.match(answer.answer, /Partie 1/);
