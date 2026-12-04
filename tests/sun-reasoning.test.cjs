@@ -112,7 +112,7 @@ test("Le générateur répond à partir de preuves sourcées et s'abstient sans 
     }]
   });
   assert.equal(single.accepted, true);
-  assert.match(single.answer, /En clair/);
+  assert.match(single.answer, /Le point de départ est le suivant/);
   assert.match(single.answer, /Source : knowledge\/french-math-foundations\.md/);
   const multiple = Response.generate({
     query: "fraction",
@@ -228,9 +228,11 @@ test("Le tokenizer français et le décodeur restent contraints aux preuves", ()
   assert.equal(prepared.accepted, true);
   assert.equal(prepared.claims.length, 2);
   const decoded = Response.decode(prepared);
-  assert.equal(decoded.method, "evidence-constrained-decoder");
-  assert.equal(decoded.generation, "extractive-template");
+  assert.equal(decoded.method, "semantic-plan-and-source-grounded-writing");
+  assert.equal(decoded.generation, "structured-synthesis-v1");
   assert.ok(decoded.answer.includes(first));
   assert.ok(decoded.answer.includes(second));
   assert.match(decoded.answer, /Sources :/);
+  assert.match(decoded.answer, /J'ai analysé la question/);
+  assert.ok(decoded.reasoning.steps.length >= 4);
 });
