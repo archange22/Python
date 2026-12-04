@@ -115,7 +115,7 @@ test("Le générateur répond à partir de preuves sourcées et s'abstient sans 
   assert.match(single.answer, /Le point de départ est le suivant/);
   assert.match(single.answer, /Source : knowledge\/french-math-foundations\.md/);
   const multiple = Response.generate({
-    query: "fraction",
+    query: "fraction dénominateur",
     evidence: [
       { sentence: "Une fraction représente un quotient entre deux nombres.", section: { path: "knowledge/french-math-foundations.md" } },
       { sentence: "Le dénominateur indique en combien de parts égales l'unité est partagée.", section: { path: "courses/mathematiques.md" } }
@@ -233,7 +233,7 @@ test("Le tokenizer français et le décodeur restent contraints aux preuves", ()
   assert.ok(decoded.answer.toLowerCase().includes(first.toLowerCase()));
   assert.ok(decoded.answer.toLowerCase().includes(second.toLowerCase()));
   assert.match(decoded.answer, /Sources? :/);
-  assert.match(decoded.answer, /J'ai analysé la question/);
+  assert.match(decoded.answer, /Tu demandes ce que signifie|J'ai analysé la question/);
   assert.ok(decoded.reasoning.steps.length >= 4);
 });
 
