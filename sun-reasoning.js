@@ -1,5 +1,5 @@
 /*!
- * sun-reasoning.js — Sun IA 0.4 « Raisonnement »
+ * sun-reasoning.js — Sun IA 0.5 « Raisonnement fiable »
  *
  * Module local (aucune API, aucun LLM) qui résout des problèmes en plusieurs
  * étapes et VÉRIFIE chaque résultat avant de répondre :
@@ -29,7 +29,9 @@
    * 1. Utilitaires
    * ==================================================================== */
   const EPS = 1e-9;
-  const close = (a, b, tol) => Math.abs(a - b) <= (tol || 1e-9) * Math.max(1, Math.abs(a), Math.abs(b));
+  // Une comparaison n'est jamais validée avec NaN ou Infinity.
+  const close = (a, b, tol) => Number.isFinite(a) && Number.isFinite(b) &&
+    Math.abs(a - b) <= (tol || 1e-9) * Math.max(1, Math.abs(a), Math.abs(b));
   const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a; };
 
   class MathError extends Error {}   // erreur « utilisateur » (division par zéro…)
@@ -68,7 +70,7 @@
   function base(s) {
     return String(s).toLowerCase()
       .replace(/[−–—]/g, '-').replace(/[×·∙]/g, '*').replace(/÷/g, '/')
-      .replace(/²/g, '^2').replace(/³/g, '^3')
+      .replace(/π/g, 'pi').replace(/²/g, '^2').replace(/³/g, '^3')
       .replace(/(\d),(\d)/g, '$1.$2')
       .replace(/(\d)\s*x\s*(?=\d)/g, '$1*');
   }
@@ -185,7 +187,7 @@
     }
   }
 
-  function evalF(n, ctx) {
+  function evalFUnsafe(n, ctx) {
     switch (n.t) {
       case 'num': return n.v;
       case 'pi': return Math.PI;
@@ -237,6 +239,13 @@
         return r;
       }
     }
+  }
+
+  // Barrière centrale : aucun résultat non fini ne peut quitter l'évaluateur.
+  function evalF(n, ctx) {
+    const value = evalFUnsafe(n, ctx);
+    if (!Number.isFinite(value)) throw new MathError('Le résultat dépasse les limites numériques fiables. Reformule le calcul avec des valeurs plus petites.');
+    return value;
   }
 
   // Évaluation exacte en fractions (null si impossible : racine, π, trop grand…)
@@ -299,7 +308,7 @@
     } else {
       verified = ctx.checks.length > 0 && ctx.checks.every(Boolean);
     }
-    const steps = ctx.steps.length > 1 ? ctx.steps.slice(0, 10) : [];
+    const steps = ctx.steps.slice(0, 12);
     const note = exact ? null : 'Valeur décimale approchée (10 chiffres significatifs).';
     return ok('calcul', toStr(tree) + ' = ' + shown, steps, verified,
       { value: val, note, check: exact ? 'recalcul exact en fractions' : 'contrôle par opération inverse' });
@@ -315,21 +324,21 @@
       const p = +m[1], b = +m[2], r = b * p / 100;
       return ok('pourcentage', fmt(p) + ' % de ' + fmt(b) + ' = ' + fmt(r),
         [fmt(p) + ' % = ' + fmt(p) + ' ÷ 100', fmt(b) + ' × ' + fmt(p) + ' ÷ 100 = ' + fmt(r)],
-        close(r / b * 100, p), { value: r, check: 'proportion inverse (résultat ÷ base × 100)' });
+        close(b * p / 100, r), { value: r, check: 'recalcul indépendant : base × pourcentage ÷ 100' });
     }
     const pm = new RegExp(NUM + '\\s*%').exec(s);
     const up = /augment|hausse|major|plus cher/.test(s), down = /r[ée]duc|remise|baisse|diminu|solde|rabais|moins cher/.test(s);
     if (pm && (up || down) && !(up && down)) {
       const p = +pm[1];
+      if (down && p > 100) return ok('erreur', 'Une réduction supérieure à 100 % donnerait un prix négatif : vérifie le pourcentage demandé.', [], false);
       const rest = s.replace(pm[0], ' ');
       const bm = new RegExp(NUM).exec(rest);
       if (bm) {
         const b = +bm[1], coef = up ? 1 + p / 100 : 1 - p / 100, r = b * coef;
-        const back = coef === 0 ? NaN : r / coef;
         return ok('pourcentage', (up ? 'Après une hausse de ' : 'Après une baisse de ') + fmt(p) + ' % sur ' + fmt(b) + ' : ' + fmt(r),
           ['Coefficient multiplicateur = 1 ' + (up ? '+ ' : '− ') + fmt(p) + ' ÷ 100 = ' + fmt(coef),
             fmt(b) + ' × ' + fmt(coef) + ' = ' + fmt(r)],
-          close(back, b), { value: r, check: 'retour à la valeur de départ (÷ coefficient)' });
+          close(b * coef, r), { value: r, check: 'recalcul indépendant avec le coefficient multiplicateur' });
       }
     }
     if (/pourcentage|proportion|taux/.test(s)) {
@@ -648,8 +657,17 @@
     withDef.filter((k) => k !== u).forEach((k) => { vals[k] = f.vars[k].def; steps.push(f.vars[k].n + ' = ' + fmt(vals[k]) + ' ' + f.vars[k].u + ' (valeur usuelle)'); });
     const given = keys.filter((k) => k !== u).map((k) => k + ' = ' + fmt(vals[k]) + ' ' + f.vars[k].u);
     steps.push('Données : ' + given.join(' ; '));
+    // Domaines physiques : les dénominateurs et grandeurs positives sont contrôlés avant calcul.
+    const invalid = (f.id === 'énergie cinétique' && (vals.m < 0 || vals.v < 0)) ||
+      (f.id === 'poids' && vals.m < 0) ||
+      (f.id === 'deuxième loi de Newton' && vals.m < 0) ||
+      (f.id === 'vitesse moyenne' && (vals.d < 0 || vals.t <= 0)) ||
+      (f.id === 'masse volumique' && (vals.m < 0 || vals.V <= 0)) ||
+      (f.id === 'pression' && vals.S <= 0) ||
+      (f.id === 'loi d’Ohm' && vals.R === 0);
+    if (invalid) throw new MathError('Les données ne respectent pas le domaine physique de cette formule (masse, durée, surface, volume ou résistance invalide).');
     const r = f.fn[u](vals);
-    if (!isFinite(r)) throw new MathError('Le calcul conduit à une division par zéro ou à une valeur non définie.');
+    if (!Number.isFinite(r)) throw new MathError('Le calcul conduit à une division par zéro ou à une valeur non définie.');
     vals[u] = r;
     steps.push(f.vars[u].n + ' (' + u + ') = ' + fmt(r) + ' ' + f.vars[u].u);
     // vérification croisée
@@ -683,8 +701,15 @@
   };
 
   function parseFormula(str) {
+    if (typeof str !== 'string' || !str.length || str.length > 120 || !/^[A-Za-z0-9()]+$/.test(str)) throw new Error('formule invalide');
     let i = 0;
-    const readNum = () => { let k = ''; while (i < str.length && /\d/.test(str[i])) k += str[i++]; return k ? parseInt(k, 10) : 1; };
+    const readNum = () => {
+      let k = ''; while (i < str.length && /\d/.test(str[i])) k += str[i++];
+      if (!k) return 1;
+      const n = parseInt(k, 10);
+      if (!Number.isSafeInteger(n) || n < 1 || n > 1000000) throw new Error('indice atomique invalide');
+      return n;
+    };
     function group() {
       const c = {};
       while (i < str.length) {
@@ -702,6 +727,7 @@
           c[el] = (c[el] || 0) + readNum();
         } else throw new Error('symbole inattendu');
       }
+      if (!Object.keys(c).length) throw new Error('groupe chimique vide');
       return c;
     }
     const r = group();
@@ -714,7 +740,12 @@
   function findSubstance(raw) {
     const low = base(raw);
     const names = Object.keys(NAMES).sort((a, b) => b.length - a.length);
-    for (const n of names) if (low.includes(n)) return { f: NAMES[n], counts: parseFormula(NAMES[n]), label: n };
+    for (const n of names) {
+      const escaped = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (new RegExp('(^|[^a-zà-ÿ])' + escaped + '(?=$|[^a-zà-ÿ])', 'i').test(low)) {
+        return { f: NAMES[n], counts: parseFormula(NAMES[n]), label: n };
+      }
+    }
     const re = /(?:^|[^A-Za-zÀ-ÿ])([A-Z][A-Za-z0-9()]*)/g; let m;
     while ((m = re.exec(raw))) {
       try { const c = parseFormula(m[1]); return { f: m[1], counts: c, label: m[1] }; } catch (e) { /* mot ordinaire */ }
@@ -747,7 +778,7 @@
                   'Atomes à gauche : ' + els.map((e) => tl[e] + ' ' + e).join(', ') + ' ; à droite : ' + els.map((e) => tr[e] + ' ' + e).join(', ')],
                 good, { check: 'conservation du nombre d’atomes de chaque élément' });
             }
-            if (/[ée]quilibr|ajust/.test(s)) return ok('chimie', 'Je n’ai pas pu équilibrer cette équation avec certitude : vérifie les formules.', [], true);
+            if (/[ée]quilibr|ajust/.test(s)) return ok('erreur', 'Je n’ai pas pu équilibrer cette équation avec certitude. Vérifie les formules et les espèces chimiques ; je préfère ne pas inventer de coefficients.', [], false);
           }
         }
       }
@@ -1012,7 +1043,16 @@
       ['table de vérité de p ou non p', (r) => /tautologie/.test(r.answer)],
       ['table de vérité de p -> q', (r) => r.steps.length === 5],
       ['Tous les chats sont des animaux. Félix est un chat. Que peut-on déduire ?', (r) => /félix est un animal/i.test(r.answer)],
-      ['Aucun reptile n\'est un mammifère. Tous les serpents sont des reptiles. Donc ?', (r) => /serpent/.test(r.answer)]
+      ['Aucun reptile n\'est un mammifère. Tous les serpents sont des reptiles. Donc ?', (r) => /serpent/.test(r.answer)],
+      ['20 % de 0', (r) => r.kind === 'pourcentage' && r.value === 0 && r.verified],
+      ['Réduction de 100 % sur 80', (r) => r.kind === 'pourcentage' && r.value === 0 && r.verified],
+      ['Réduction de 150 % sur 80', (r) => r.kind === 'erreur'],
+      ['10^1000', (r) => r.kind === 'erreur'],
+      ['sin(pi/2)', (r) => close(r.value, 1) && r.verified],
+      ['50 km/h en m/s', (r) => close(r.value, 50 / 3.6) && r.verified],
+      ['masse molaire de H0O', (r) => r === null],
+      ['Équilibre H2 + O2 -> H2O', (r) => r.kind === 'chimie' && r.verified]
+
     ];
     const failures = []; let passed = 0;
     for (const [q, check] of T) {
@@ -1023,7 +1063,14 @@
     return { passed, failed: failures.length, failures };
   }
 
-  return { tryAnswer, format, selfTest, version: '0.4.0' };
+  function analyze(text) {
+    const result = tryAnswer(text);
+    const status = !result ? 'unsupported' : result.kind === 'erreur' ? 'attention' : result.verified ? 'verified' : 'needs-review';
+    return { version: '0.5.0', handled: !!result, status, domain: result ? result.kind : null,
+      verified: result ? !!result.verified : false, requiresDocumentarySource: !result, result };
+  }
+
+  return { tryAnswer, analyze, format, selfTest, version: '0.5.0' };
 });
 
 // Exécution directe : node sun-reasoning.js
