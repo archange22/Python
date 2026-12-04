@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const VERSION = "1.1.0";
+  const VERSION = "1.2.0";
   const STOP = new Set("a au aux avec ce ces cette dans de des du elle en et eux il je la le les leur lui ma mais me mes moi mon ne nos notre nous on ou par pas pour qu que quelle quelles quels qui sa sans se ses son sur ta te tes toi ton tu un une vos votre vous y est sont comme donc alors tres plus moins peut peux faire fais fait avoir etre comment pourquoi quoi".split(/\s+/));
   const WORDS = {
     apprends:"apprendre", apprend:"apprendre", appris:"apprendre", apprentissage:"apprendre",
@@ -11,7 +11,28 @@
     questions:"question", reponses:"reponse", réponses:"reponse", relations:"relation",
     reseaux:"reseau", réseaux:"reseau", sujets:"sujet", utilise:"utiliser",
     utilisent:"utiliser", variables:"variable", verifier:"verifier", vérifie:"verifier",
-    donnees:"donnee", données:"donnee", veux:"vouloir", veut:"vouloir"
+    donnees:"donnee", données:"donnee", veux:"vouloir", veut:"vouloir",
+    analyse:"analyser", analysent:"analyser", analyser:"analyser", analyses:"analyse",
+    applique:"appliquer", appliquent:"appliquer", appliquer:"appliquer",
+    apprend:"apprendre", apprennent:"apprendre", apprenons:"apprendre",
+    calcule:"calculer", calculent:"calculer", calculer:"calculer",
+    compare:"comparer", comparent:"comparer", comparer:"comparer",
+    comprend:"comprendre", comprennent:"comprendre", comprendre:"comprendre",
+    construit:"construire", construisent:"construire", construire:"construire",
+    corrige:"corriger", corrigent:"corriger", corriger:"corriger",
+    cree:"creer", creent:"creer", creer:"creer",
+    developpe:"developper", developpent:"developper", developper:"developper",
+    developpeurs:"developpeur", developpeur:"developpeur",
+    extrait:"extraire", extraient:"extraire", extraire:"extraire",
+    genere:"generer", generent:"generer", generer:"generer",
+    organise:"organiser", organisent:"organiser", organiser:"organiser",
+    programme:"programmer", programment:"programmer", programmer:"programmer",
+    recherche:"rechercher", recherchent:"rechercher", rechercher:"rechercher",
+    repond:"repondre", repondent:"repondre", repondre:"repondre",
+    verifie:"verifier", verifient:"verifier", verifier:"verifier",
+    fonctionnent:"fonctionner", fonctionnait:"fonctionner",
+    probabilites:"probabilite", sciences:"science", resultats:"resultat",
+    mathematiques:"mathematique", explications:"explication", connaissances:"connaissance"
   };
   const NODES = [
     ["python","Python","python",["python","langage python","script python"],["programmation","fonction","variable","boucle","liste"]],
