@@ -49,7 +49,8 @@ const fixtures = [
   ["topic_general", "Donne-moi un avis équilibré et explique ton raisonnement."]
 ];
 
-function loadBrain() {
+function loadBrain(options) {
+  const config = options || {};
   const values = new Map();
   const localStorage = {
     getItem: key => values.has(key) ? values.get(key) : null,
@@ -62,7 +63,17 @@ function loadBrain() {
     localStorage,
     URL,
     TextDecoder,
-    fetch: async () => ({ ok: false, status: 404, text: async () => "" })
+    fetch: async input => {
+      const request = String(input);
+      const allowed = config.loadDocuments &&
+        (request === "./knowledge/python-practice.md" || request === "./courses/ia/lesson-06.md");
+      if (!allowed) return { ok: false, status: 404, text: async () => "" };
+      const localPath = path.join(ROOT, request.slice(2));
+      return {
+        ok: true, status: 200,
+        text: async () => fs.readFileSync(localPath, "utf8")
+      };
+    }
   };
   for (const [file, globalName] of [
     ["sun-understanding.js", "SunUnderstanding"],
@@ -151,7 +162,7 @@ test("Le classificateur tolère une faute de frappe appuyée par les sous-mots",
 
 
 test("Les notes explicites orientent la recherche sans devenir des sources documentaires", async () => {
-  const brain = loadBrain();
+  const brain = loadBrain({ loadDocuments: true });
   await brain.ready();
   const saved = brain.rememberContext("Je développe des applications Python sur Android.", { category: "projet" });
   assert.equal(saved.saved, true);
@@ -168,7 +179,7 @@ test("Les notes explicites orientent la recherche sans devenir des sources docum
 
 
 test("La recherche hybride expose séparément les expansions sémantiques et les preuves lexicales", async () => {
-  const brain = loadBrain();
+  const brain = loadBrain({ loadDocuments: true });
   await brain.ready();
   const result = brain.searchDocuments("neurone poids biais activation");
   assert.ok(result && result.best);
