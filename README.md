@@ -2,7 +2,7 @@
 
 Sun IA est une application web progressive (PWA) à identité solaire. Sa page principale contient un assistant local expérimental, les formations, une bibliothèque de cours et la Console Python 3.
 
-## Sun Brain — assistant documentaire local 0.0.3
+## Sun Brain — assistant documentaire local 0.0.6
 
 - Un réseau neuronal artificiel local à propagation avant, avec 24 neurones cachés, entraîné sur 224 formulations françaises réparties entre huit intentions de conversation et treize familles de sujets ; ses poids sont conservés localement après le premier entraînement.
 - Classification neuronale de huit intentions sociales et de treize familles de sujets : Python, IA, Discord, Web, documents/PDF, études, mathématiques, sciences, culture, langues, rédaction, dépannage et discussion générale.
@@ -120,3 +120,14 @@ Le nombre demandé de 555 000 à 1 000 000 mots n'est pas atteint dans cette ver
 - sun-brain.js orchestre les modules et expose des fonctions de gestion contrôlée de la mémoire. L'historique de conversation n'est pas ajouté automatiquement au corpus.
 
 Ces évolutions améliorent l'organisation du contexte et la construction de réponses fondées sur les documents. Elles ne constituent pas une génération libre comparable à un LLM ; les réponses restent limitées aux connaissances réellement indexées et aux règles de composition du moteur.
+
+
+### SUN Brain 0.0.6 — compréhension lexicale française
+
+- Le classificateur distingue les correspondances exactes des indices de sous-mots fondés sur les trigrammes de caractères.
+- Une formulation légèrement mal orthographiée peut être reconnue lorsqu'elle conserve plusieurs indices lexicaux cohérents ; une entrée sans preuve suffisante reste rejetée.
+- Les diagnostics exposent séparément la couverture des mots exacts et celle des correspondances approximatives.
+- Le lexique linguistique ajoute des formes françaises fréquentes (conjugaisons, pluriels et variantes) afin de rapprocher certains mots de leur lemme.
+- Les tests vérifient la tolérance à une faute de frappe, le rejet d'entrées aléatoires et plusieurs formes morphologiques.
+
+**Limite :** cette étape ne fournit ni analyse grammaticale complète, ni compréhension fiable de toutes les fautes, expressions idiomatiques ou synonymes. Les trigrammes peuvent rapprocher des mots de forme voisine sans en comprendre le sens ; le garde-fou lexical et l'abstention restent donc nécessaires.
