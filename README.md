@@ -151,3 +151,14 @@ Ces évolutions améliorent l'organisation du contexte et la construction de ré
 - Une commande conversationnelle permet de retrouver des notes liées à un sujet, en plus de la liste complète et des commandes d'oubli déjà présentes.
 
 **Limite :** la mémoire reste locale à l'appareil et repose sur des correspondances lexicales simples. Elle ne constitue pas une mémoire sémantique universelle et ne doit pas être traitée comme une source factuelle vérifiée.
+
+
+### SUN Brain 0.0.9 — recherche hybride BM25 et graphe sémantique
+
+- Le classement conserve BM25 comme signal lexical principal.
+- Les concepts du moteur linguistique peuvent ajouter une expansion limitée à un niveau de voisinage dans le graphe.
+- Les termes sémantiques reçoivent un poids bas et plafonné ; ils ne remplacent pas les mots de la question et n'augmentent pas sa couverture lexicale.
+- Les résultats exposent les termes sémantiques développés, le nombre de correspondances dans les documents et leur score dédié.
+- Les notes mémorisées restent une troisième source de contexte faiblement pondérée et ne sont jamais comptées comme documents.
+
+**Limite :** cette recherche est hybride au sens BM25 + graphe de concepts et expansion lexicale pondérée. Elle n'utilise pas d'embeddings neuronaux denses ni de modèle vectoriel entraîné ; ses associations restent limitées aux relations explicitement codées dans le graphe.
