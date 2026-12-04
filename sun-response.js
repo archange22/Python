@@ -1,7 +1,7 @@
 (function (root) {
   "use strict";
 
-  const VERSION = "1.2.0";
+  const VERSION = "1.3.0";
   const MIN_SENTENCE_LENGTH = 18;
   const MAX_SENTENCE_LENGTH = 1200;
   const STOP_WORDS = new Set(
@@ -16,7 +16,7 @@
       .replace(/\s+/g, " ").trim();
   }
 
-  // French word tokenizer: accents are normalized and punctuation stays explicit.
+  // French tokenizer. It preserves punctuation as units and normalizes accents.
   function tokenize(value) {
     return normalize(value).match(/[a-z0-9]+|[.,;:!?]/g) || [];
   }
@@ -27,20 +27,33 @@
     )));
   }
 
-  function plan(input) {
-    const data = input || {};
-    const query = String(data.query || "");
-    const type = data.type || "explanation";
+  function splitQuestions(query, analysis) {
+    if (analysis && Array.isArray(analysis.subquestions) && analysis.subquestions.length) {
+      return analysis.subquestions.map(item => ({
+        text: String(item.text || "").trim(),
+        type: item.type || "unknown",
+        concepts: Array.isArray(item.concepts) ? item.concepts.slice() : []
+      })).filter(item => item.text);
+    }
+    const parts = String(query || "").split(/[,;.!?]+|\b(?:puis|ensuite|mais|et aussi)\b/i)
+      .map(text => text.trim()).filter(Boolean);
+    return (parts.length ? parts : [String(query || "")]).map(text => ({
+      text, type: "unknown", concepts: []
+    }));
+  }
+
+  function prepareClaims(query, evidence) {
     const terms = queryTerms(query);
-    const raw = Array.isArray(data.evidence) ? data.evidence : [];
+    const raw = Array.isArray(evidence) ? evidence : [];
     const seen = new Set();
-    const candidates = [];
+    const claims = [];
 
     raw.forEach((item, index) => {
       const sentence = String(item && item.sentence || "").trim();
       const path = String(item && item.section && item.section.path || item && item.provenance || "").trim();
       if (!sentence || sentence.length < MIN_SENTENCE_LENGTH ||
           sentence.length > MAX_SENTENCE_LENGTH || !path) return;
+
       const key = sentence.toLowerCase().replace(/\s+/g, " ");
       if (seen.has(key)) return;
       seen.add(key);
@@ -54,7 +67,7 @@
       const relevance = Math.min(20, baseScore) * 0.24 +
         coverage * 4 + Math.min(0.9, semanticScore) * 0.25;
 
-      candidates.push({
+      claims.push({
         sentence, path, matchedTokens: matched,
         coverage: Number(coverage.toFixed(4)),
         relevance: Number(relevance.toFixed(4)),
@@ -62,87 +75,235 @@
       });
     });
 
-    candidates.sort((a, b) => b.relevance - a.relevance || a.originalIndex - b.originalIndex);
-    const limit = type === "definition" ? 3 : 5;
+    return claims.sort((a, b) => b.relevance - a.relevance || a.originalIndex - b.originalIndex);
+  }
+
+  function buildPlan(input) {
+    const data = input || {};
+    const query = String(data.query || "");
+    const type = data.type || "explanation";
+    const analysis = data.analysis || null;
+    const terms = queryTerms(query);
+    const questions = splitQuestions(query, analysis);
+    const candidates = prepareClaims(query, data.evidence);
     const sourceCounts = new Map();
     const selected = [];
-    for (const item of candidates) {
-      if ((sourceCounts.get(item.path) || 0) >= 3) continue;
-      selected.push(item);
-      sourceCounts.set(item.path, (sourceCounts.get(item.path) || 0) + 1);
-      if (selected.length >= limit) break;
+    const groups = questions.map((question, index) => {
+      const subTerms = queryTerms(question.text);
+      const ranked = candidates.map(item => {
+        const matched = subTerms.filter(term =>
+          item.matchedTokens.includes(term) || queryTerms(item.sentence).includes(term)
+        );
+        return { item, matched, score: matched.length / Math.max(1, subTerms.length) };
+      }).filter(item => item.matched.length > 0)
+        .sort((a, b) => b.score - a.score || b.item.relevance - a.item.relevance);
+
+      const local = [];
+      for (const candidate of ranked) {
+        if (local.length >= 2) break;
+        const claim = candidate.item;
+        if (selected.some(item => item.sentence === claim.sentence) ||
+            local.some(item => item.sentence === claim.sentence)) continue;
+        if ((sourceCounts.get(claim.path) || 0) >= 3) continue;
+        local.push(claim);
+        selected.push(claim);
+        sourceCounts.set(claim.path, (sourceCounts.get(claim.path) || 0) + 1);
+      }
+      return {
+        index: index + 1,
+        question: question.text,
+        type: question.type,
+        concepts: question.concepts,
+        covered: local.length > 0,
+        claimCount: local.length,
+        claims: local
+      };
+    });
+
+    // If the subquestion split found no individual match, retain the strongest
+    // source-backed passages for a single-question answer.
+    if (!selected.length) {
+      for (const claim of candidates.slice(0, type === "definition" ? 3 : 5)) {
+        if ((sourceCounts.get(claim.path) || 0) >= 3) continue;
+        selected.push(claim);
+        sourceCounts.set(claim.path, (sourceCounts.get(claim.path) || 0) + 1);
+      }
     }
 
     const matchedTerms = new Set(selected.flatMap(item => item.matchedTokens));
     const coverage = terms.length ? matchedTerms.size / terms.length : 0;
     const sources = Array.from(new Set(selected.map(item => item.path)));
+    const concepts = analysis && Array.isArray(analysis.concepts)
+      ? analysis.concepts.slice(0, 5).map(item => item.label || item.id).filter(Boolean)
+      : [];
+    const contradictions = analysis && Array.isArray(analysis.contradictions)
+      ? analysis.contradictions.slice(0, 5) : [];
+    const unanswered = groups.filter(item => !item.covered).map(item => item.question);
+
+    const steps = [
+      { action: "understand", detail: "question_type_and_concepts_identified", concepts },
+      { action: "decompose", detail: "question_split_into_parts", count: groups.length },
+      { action: "retrieve", detail: "source_backed_claims_selected", count: selected.length },
+      { action: "check", detail: contradictions.length ? "possible_contradictions_found" : "no_detected_relation_conflict" },
+      { action: "compose", detail: unanswered.length ? "partial_answer_with_limits" : "answer_from_selected_claims" }
+    ];
+
     return {
       version: VERSION,
       accepted: selected.length > 0,
-      reason: selected.length ? "sourced-evidence-selected" : "no-verifiable-evidence",
+      reason: selected.length ? "reasoned-source-plan-built" : "no-verifiable-evidence",
+      query,
       type,
       queryTerms: terms,
       coverage: Number(coverage.toFixed(4)),
-      claims: selected,
+      concepts,
+      groups,
+      claims: selected.slice(0, 6),
       sources,
-      sourceCount: sources.length
+      sourceCount: sources.length,
+      unanswered,
+      contradictions,
+      reasoning: { steps, questionCount: groups.length, answeredParts: groups.length - unanswered.length }
     };
   }
 
-  // The decoder only arranges evidence sentences. It does not invent factual claims.
-  function decode(responsePlan) {
-    const prepared = responsePlan || {};
-    const selected = Array.isArray(prepared.claims) ? prepared.claims : [];
-    if (!prepared.accepted || !selected.length) {
+  function lowerInitial(value) {
+    const text = String(value || "").trim();
+    return text ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+  }
+
+  function sentenceEnd(value) {
+    const text = String(value || "").trim();
+    return /[.!?]$/.test(text) ? text : text + ".";
+  }
+
+  function conceptLabel(prepared) {
+    return prepared.concepts && prepared.concepts.length
+      ? prepared.concepts.slice(0, 2).join(" et ")
+      : "";
+  }
+
+  function introduction(prepared) {
+    const label = conceptLabel(prepared);
+    const subject = label ? " de " + label : "";
+    if (prepared.type === "definition") {
+      return "Tu demandes ce que signifie ce concept" + subject +
+        ". Je vais partir de sa définition, puis préciser les éléments utiles.";
+    }
+    if (prepared.type === "procedure") {
+      return "Pour répondre à cette demande" + subject +
+        ", je rassemble les indications disponibles et les présente dans un ordre pratique.";
+    }
+    if (prepared.type === "comparison") {
+      return "Pour établir cette comparaison" + subject +
+        ", je sépare les informations disponibles avant de les mettre en relation.";
+    }
+    if (prepared.type === "example") {
+      return "Je vais illustrer la question" + subject +
+        " avec les exemples effectivement présents dans les documents.";
+    }
+    return "J'ai analysé la question" + subject +
+      ", sélectionné les informations liées au sujet et organisé les éléments qui permettent de l'expliquer.";
+  }
+
+  function generatedClaim(claim, index, type) {
+    const fact = sentenceEnd(claim.sentence);
+    const body = lowerInitial(fact);
+    if (type === "procedure") return "Étape " + (index + 1) + " : " + body;
+    if (type === "comparison") {
+      return (index === 0 ? "Premier élément : " : "Autre élément : ") + body;
+    }
+    if (type === "definition") {
+      return index === 0
+        ? "Le point de départ est le suivant : " + fact
+        : "Pour compléter cette définition, le document précise que " + body;
+    }
+    if (index === 0) return "Le premier point important est que " + body;
+    if (index === 1) return "Un autre élément permet de préciser cela : " + fact;
+    return "La suite complète l'explication : " + fact;
+  }
+
+  // This writer creates its own structure and connective prose, while keeping
+  // factual statements tied to source-backed claims.
+  function write(prepared) {
+    const claims = Array.isArray(prepared.claims) ? prepared.claims : [];
+    if (!prepared.accepted || !claims.length) {
       return {
         version: VERSION,
         accepted: false,
         reason: prepared.reason || "no-verifiable-evidence",
-        answer: "Je n’ai pas trouvé assez de preuves fiables pour répondre. Précise le sujet ou ajoute une source pertinente ; je préfère signaler cette limite plutôt que d’inventer."
+        answer: "Je ne dispose pas d'informations suffisantes pour rédiger une réponse fiable. Je peux analyser la question, mais je ne dois pas inventer les faits qui manquent."
       };
     }
 
-    const type = prepared.type || "explanation";
-    const first = selected[0].sentence;
-    const remaining = selected.slice(1).map(item => item.sentence);
-    let intro;
-    if (type === "definition") intro = "En clair : ";
-    else if (type === "example") intro = "Voici les éléments d’exemple présents dans les sources : ";
-    else if (type === "procedure") intro = "Voici les étapes ou indications que les sources permettent d’établir : ";
-    else if (type === "comparison") intro = "Voici les éléments de comparaison présents dans les sources : ";
-    else intro = "Voici ce que les documents permettent d’expliquer : ";
+    const sections = [introduction(prepared)];
+    const groupsWithClaims = (prepared.groups || []).filter(group => group.claims && group.claims.length);
+    const emitted = new Set();
+    let count = 0;
 
-    const parts = [intro + first];
-    if (remaining.length) {
-      const label = type === "definition" ? "Pour préciser :" :
-        type === "procedure" ? "Autres indications :" :
-        type === "comparison" ? "Autres éléments :" : "Pour compléter :";
-      parts.push(label + "\n" + remaining.map(sentence => "- " + sentence).join("\n"));
+    if (groupsWithClaims.length > 1) {
+      groupsWithClaims.forEach(group => {
+        const heading = group.question
+          ? "Partie " + group.index + " — " + sentenceEnd(group.question)
+          : "Partie " + group.index;
+        const points = [];
+        group.claims.forEach(claim => {
+          if (emitted.has(claim.sentence) || count >= 6) return;
+          emitted.add(claim.sentence);
+          points.push(generatedClaim(claim, count, prepared.type));
+          count += 1;
+        });
+        if (points.length) sections.push(heading + "\n" + points.join("\n"));
+      });
     }
-    parts.push((prepared.sourceCount === 1 ? "Source : " : "Sources : ") + prepared.sources.join(" ; "));
+
+    if (!count) {
+      claims.forEach(claim => {
+        if (emitted.has(claim.sentence) || count >= 6) return;
+        emitted.add(claim.sentence);
+        sections.push(generatedClaim(claim, count, prepared.type));
+        count += 1;
+      });
+    }
+
+    const uncovered = Array.isArray(prepared.unanswered) ? prepared.unanswered : [];
+    if (uncovered.length) {
+      sections.push("Limite : je n'ai pas trouvé de passage suffisant pour traiter entièrement " +
+        uncovered.map(item => "« " + item + " »").join(" ; ") + ".");
+    }
+
+    if (prepared.contradictions && prepared.contradictions.length) {
+      sections.push("Vérification nécessaire : les informations disponibles contiennent des relations opposées. Je ne tranche pas sans source supplémentaire.");
+    } else if (count > 1) {
+      sections.push("En reliant ces éléments, on obtient une réponse structurée plutôt qu'une simple phrase isolée. Les passages retenus soutiennent les points présentés ci-dessus.");
+    }
+
+    sections.push((prepared.sourceCount === 1 ? "Source : " : "Sources : ") +
+      (prepared.sources || []).join(" ; "));
 
     return {
       version: VERSION,
       accepted: true,
-      answer: parts.join("\n\n"),
-      evidenceCount: selected.length,
+      answer: sections.join("\n\n"),
+      evidenceCount: count,
       sources: prepared.sources,
       sourceCount: prepared.sourceCount,
       evidenceCoverage: prepared.coverage,
-      method: "evidence-constrained-decoder",
-      generation: "extractive-template"
+      reasoning: prepared.reasoning,
+      method: "semantic-plan-and-source-grounded-writing",
+      generation: "structured-synthesis-v1"
     };
   }
 
   function generate(input) {
-    return decode(plan(input));
+    return write(buildPlan(input));
   }
 
   root.SunResponse = {
     version: VERSION,
     tokenize,
-    plan,
-    decode,
+    buildPlan,
+    write,
     generate
   };
 })(typeof window !== "undefined" ? window : self);
