@@ -114,6 +114,22 @@ test("Le générateur répond à partir de preuves sourcées et s'abstient sans 
   assert.equal(single.accepted, true);
   assert.match(single.answer, /Voici l'idée essentielle/);
   assert.match(single.answer, /Source : knowledge\/french-math-foundations\.md/);
+  const semanticDefinition = Response.generate({
+    query: "condition python",
+    type: "definition",
+    analysis: { semanticTerms: ["if"] },
+    evidence: [
+      {
+        sentence: "Une condition est une question à laquelle Python répond par vrai ou faux.",
+        section: { path: "courses/python/lesson-05.md" }
+      },
+      {
+        sentence: "Le mot-clé if signifie « si ».",
+        section: { path: "courses/python/lesson-05.md" }
+      }
+    ]
+  });
+  assert.match(semanticDefinition.answer, /mot-clé if signifie/);
   const multiple = Response.generate({
     query: "fraction dénominateur",
     evidence: [
