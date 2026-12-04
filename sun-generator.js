@@ -268,10 +268,17 @@
       const unique= new Set(words);
       const repetition=words.length?1-unique.size/words.length:1;
       const confidence=probabilities.length?probabilities.reduce((a,b)=>a+b,0)/probabilities.length:0;
-      const accepted=words.length>=6 && repetition<.42 && !/\b(?:<unk>|question|réponse)\b/i.test(text);
+      // Keep low-confidence samples out of the user-facing answer path.
+      // This conservative gate is intentional: a fluent-looking fragment is not
+      // evidence that the model has learned reliable language generation.
+      const lexicalQuality = words.length >= 8 && repetition < .34 &&
+        !/\b(?:<unk>|question|réponse)\b/i.test(text) &&
+        !/(?:,,|\.\.|!!|\?\?)/.test(text);
+      const accepted = lexicalQuality && confidence >= .12 && oov <= .45;
       return {accepted,text:accepted?(text.charAt(0).toLocaleUpperCase("fr")+text.slice(1)):"",draft:text,
         reason:accepted?"neural-draft-generated":"low-quality-neural-sample",
         confidence:Number(confidence.toFixed(4)),oovRate:Number(oov.toFixed(4)),
+        qualityGate:{minimumWords:8,minimumMeanTokenConfidence:.12,maximumRepetition:.34,maximumOovRate:.45},
         tokens:output.length,architecture:"3-token-context-embedding-mlp",verified:false};
     }
     function status() {
