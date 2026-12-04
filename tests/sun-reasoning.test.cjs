@@ -146,3 +146,14 @@ test("Le graphe ne relie pas des concepts séparés par « puis »", () => {
     edge.source === "text_pattern" && edge.from === "python" && edge.to === "discord" && edge.type === "uses"
   ));
 });
+
+
+
+test("Le lexique français reconnaît plusieurs formes conjuguées et leurs lemmes", () => {
+  const Understanding = loadModule("sun-understanding.js", "SunUnderstanding");
+  const analysis = Understanding.analyze("Les développeurs programment, vérifient et analysent des résultats.");
+  for (const lemma of ["developpeur", "programmer", "verifier", "analyser", "resultat"]) {
+    assert.ok(analysis.lemmas.includes(lemma), "Lemme absent : " + lemma);
+    assert.ok(analysis.keywords.includes(lemma), "Mot-clé absent : " + lemma);
+  }
+});
