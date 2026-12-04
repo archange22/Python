@@ -188,7 +188,9 @@
     function save() {
       if(!storage||!model||!data)return false;
       try {
-        storage.setItem(STORAGE_KEY,JSON.stringify({version:VERSION,signature,model,report}));
+        storage.setItem(STORAGE_KEY,JSON.stringify({
+          version:VERSION,signature,model:{version:VERSION,...model},report
+        }));
         return true;
       } catch (_) { return false; }
     }
