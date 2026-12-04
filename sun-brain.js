@@ -1760,7 +1760,7 @@
       });
     }
 
-    const generated = responseEngine ? responseEngine.generate({ query, type, evidence: chosen }) : null;
+    const generated = responseEngine ? responseEngine.generate({ query, type, evidence: chosen, analysis: languageEngine ? languageEngine.analyze(query) : null }) : null;
     if (generated && !generated.accepted) return generated.answer;
     let answer = generated && generated.accepted
       ? generated.answer.split(/\n\nSources? : /)[0]
@@ -2019,8 +2019,9 @@
       inputFeatures: vocab.length,
       epochs: 280,
       trainedLocally: true,
-      responseGeneration: responseEngine ? "evidence-constrained-extractive-template" : "unavailable",
-      responseTokenizer: responseEngine ? "french-word-and-punctuation-tokenizer" : "unavailable"
+      responseGeneration: responseEngine ? "semantic-plan-and-source-grounded-writing" : "unavailable",
+      responseTokenizer: responseEngine ? "french-word-and-punctuation-tokenizer" : "unavailable",
+      reasoningPlanner: responseEngine ? "question-decomposition-evidence-grouping-contradiction-check" : "unavailable"
     }
   };
 })();
