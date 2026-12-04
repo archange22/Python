@@ -390,7 +390,7 @@ test("Une question de définition commence par la définition du concept", async
   const answer = await brain.reply("c est quoi une condition en python", []);
   assert.match(
     answer,
-    /En clair : Une condition est une question à laquelle Python répond par vrai ou faux/
+    /Le point de départ est le suivant : Une condition est une question à laquelle Python répond par vrai ou faux/
   );
   assert.doesNotMatch(answer, /and signifie « et »/);
 });
@@ -476,8 +476,9 @@ test("Les huit nouvelles leçons sont bien indexées par Sun Brain", () => {
 test("Le réseau neuronal v3 reconnaît les catégories de sujets en plus des intentions sociales", () => {
   const info = brain.modelInfo;
   assert.equal(info.version, "0.1.0");
-  assert.equal(info.responseGeneration, "evidence-constrained-extractive-template");
+  assert.equal(info.responseGeneration, "semantic-plan-and-source-grounded-writing");
   assert.equal(info.responseTokenizer, "french-word-and-punctuation-tokenizer");
+  assert.equal(info.reasoningPlanner, "question-decomposition-evidence-grouping-contradiction-check");
   assert.equal(info.hiddenNeurons, 24);
   assert.equal(info.topicClasses, 13);
   assert.ok(info.trainingExamples >= 220, "Le modèle doit disposer d'un jeu d'entraînement élargi.");
