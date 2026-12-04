@@ -194,3 +194,14 @@ test("Le moteur décompose une demande en plusieurs opérations", () => {
   assert.ok(result.parts[0].concepts.includes("python"));
   assert.ok(result.parts[1].concepts.includes("javascript"));
 });
+
+
+test("L'expansion sémantique récupère des termes voisins du graphe", () => {
+  const Understanding = loadModule("sun-understanding.js", "SunUnderstanding");
+  const expansion = Understanding.relatedSemanticTerms("neurone", { depth: 1 });
+  assert.ok(expansion.length > 0);
+  assert.ok(expansion.some(item =>
+    item.term === "synaptique" && item.relation === "parameter_of" && item.depth === 1
+  ));
+  assert.ok(expansion.every(item => item.weight > 0 && item.weight <= 0.18));
+});
