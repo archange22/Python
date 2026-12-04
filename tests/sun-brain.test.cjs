@@ -575,7 +575,7 @@ test("Le classificateur rejette les entrées sans tokens connus plutôt que d'in
   assert.equal(prediction.accepted, false);
   assert.equal(prediction.intent, null);
   assert.equal(prediction.confidence, 0);
-  assert.equal(prediction.reason, "insufficient_known_tokens");
+  assert.equal(prediction.reason, "insufficient_lexical_evidence");
 });
 
 test("Les analyses exposent le candidat neuronal et son niveau de preuve", () => {
@@ -706,7 +706,7 @@ test("L’import local applique une limite de taille avant de lire le fichier", 
 test("Le moteur linguistique normalise les formulations françaises et les variantes courantes", () => {
   const analysis = brain.analyzeQuestion("Explique-moi les réseaux de neurones, s'il te plaît.");
   assert.ok(analysis.linguisticAnalysis);
-  assert.equal(analysis.linguisticAnalysis.version, "1.1.0");
+  assert.equal(analysis.linguisticAnalysis.version, "1.4.0");
   assert.ok(analysis.linguisticAnalysis.normalized.includes("reseaux de neurones"));
   assert.ok(analysis.linguisticAnalysis.conceptIds.includes("neural-network"));
   const definition = brain.analyzeQuestion("c est quoi une condition en python");
