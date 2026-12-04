@@ -946,7 +946,7 @@
   function looksMathy(raw, s) {
     if (!/\d|pi\b|sqrt/.test(s)) return false;
     if (/calcul|combien|r[ée]sultat|[ée]gal|vaut|font|fait|=|\?|racine|factorielle|puissance|fois|divis|multipli/.test(s)) return true;
-    const mathy = (raw.match(/[\d+\-*/^().,!\s×÷²³]|sqrt|pi/g) || []).join('').length;
+    const mathy = (raw.match(/[\d+\-*/^().,!\s×÷²³]|sqrt|pi|sin|cos|tan|abs|ln|log|exp/g) || []).join('').length;
     return mathy / raw.length > 0.7;
   }
 
@@ -975,7 +975,7 @@
         const r = run();
         if (r) return r;
       } catch (e) {
-        if (e instanceof MathError) return ok('erreur', e.message, [], true);
+        if (e instanceof MathError) return ok('erreur', e.message, [], false);
         /* module non concerné : on passe au suivant */
       }
     }
