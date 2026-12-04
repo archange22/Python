@@ -118,6 +118,8 @@ test("Les exemples approuvés sont rechargés et réutilisés après une nouvell
   assert.equal(reloadedLearning.status().approvedExamples, 1);
   const prepared = reloadedLearning.prepare();
   assert.equal(prepared.trained, true);
+  assert.equal(prepared.loaded, true, "Les poids sauvegardés doivent être rechargés sans nouvel entraînement.");
+  assert.equal(prepared.epochs, 0);
   assert.equal(reloadedLearning.status().model.localExamples, 1);
 });
 
