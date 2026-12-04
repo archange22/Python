@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "sun-brain.js"
+      - "sun-understanding.js"
       - "sun-memory.js"
       - "sun-evidence.js"
       - "sun-response.js"
@@ -15,6 +16,7 @@ on:
       - "tests/sun-ui.test.cjs"
       - "tests/sun-brain.test.cjs"
       - "tests/sun-reasoning.test.cjs"
+      - "tests/sun-classifier-evaluation.test.cjs"
       - "courses/**/*.md"
       - "knowledge/**/*.md"
       - "knowledge/**/*.json"
@@ -27,6 +29,7 @@ on:
   pull_request:
     paths:
       - "sun-brain.js"
+      - "sun-understanding.js"
       - "sun-memory.js"
       - "sun-evidence.js"
       - "sun-response.js"
@@ -37,6 +40,7 @@ on:
       - "tests/sun-ui.test.cjs"
       - "tests/sun-brain.test.cjs"
       - "tests/sun-reasoning.test.cjs"
+      - "tests/sun-classifier-evaluation.test.cjs"
       - "courses/**/*.md"
       - "knowledge/**/*.md"
       - "knowledge/**/*.json"
@@ -81,7 +85,8 @@ jobs:
           node --check sun-evidence.js
           node --check sun-response.js
           node --check sun-brain.js
+          node --check sun-understanding.js
           node --check sun-ia.js
           node --check app.js
       - name: Run Sun Brain and interface regression tests
-        run: node --test tests/sun-brain.test.cjs tests/sun-ui.test.cjs tests/sun-reasoning.test.cjs
+        run: node --test tests/sun-brain.test.cjs tests/sun-ui.test.cjs tests/sun-reasoning.test.cjs tests/sun-classifier-evaluation.test.cjs
