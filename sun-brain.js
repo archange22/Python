@@ -1196,6 +1196,15 @@
         );
       });
 
+      const semanticMatchedTerms = queryData.semanticExpansion
+        .filter(expansion => item.allTokens.has(expansion.term))
+        .map(expansion => expansion.term);
+      const semanticScore = semanticMatchedTerms.reduce((sum, term) => {
+        const expansion = queryData.semanticExpansion.find(item => item.term === term);
+        return sum + (expansion ? expansion.weight : 0);
+      }, 0);
+      score += Math.min(0.9, semanticScore * 2.5);
+
       const coverage = matchedTokens.length / queryData.base.length;
       const normalizedQuery = norm(query);
       const normalizedHeading = norm(item.section.heading);
@@ -1223,7 +1232,11 @@
           item.section.path.startsWith("courses/")) {
         score -= (lexicalSubject ? 1.8 : 0.8) * subjectStrength;
       }
-      return { section: item.section, score, coverage, matchedTokens };
+      return {
+        section: item.section, score, coverage, matchedTokens,
+        semanticScore: Number(semanticScore.toFixed(3)),
+        semanticMatchedTerms
+      };
     }).sort((a, b) => b.score - a.score);
 
     let best = ranked[0];
@@ -1292,6 +1305,8 @@
     return {
       best, alternatives, candidates: ranked.slice(0, 28),
       queryTerms: queryData.base, coverage: covered.size / queryData.base.length,
+      semanticExpansion: queryData.semanticExpansion.map(item => item.term),
+      semanticMatchCount: best.semanticMatchedTerms.length,
       memoryContext: memoryMatches.map(item => ({
         id: item.id, category: item.category, score: Number(item.score.toFixed(3))
       }))
