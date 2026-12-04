@@ -99,15 +99,15 @@ https://archange22.github.io/Python/
 Le moteur associe maintenant cinq modules locaux complémentaires :
 
 - **Compréhension linguistique (sun-language.js)** : normalisation du français courant, repérage des intentions, détection des négations, contraintes et formats demandés, repérage des demandes de suivi et suggestions de correction pour certaines fautes simples.
-- **Génération neuronale (sun-generator.js)** : petit réseau MLP à fenêtre de trois mots, embeddings, couche cachée et prédiction du prochain token. Il apprend sur un corpus initial réduit et peut produire des brouillons libres lorsque la recherche documentaire ne trouve pas de passage.
-- **Apprentissage contrôlé (sun-learning.js)** : ajout d'exemples question/réponse uniquement après approbation humaine explicite, limite de 80 exemples, refus de données sensibles et réentraînement avec répétition du corpus initial pour limiter l'oubli.
+- **Génération neuronale (sun-generator.js)** : petit MLP à fenêtre de trois tokens, embeddings, couche cachée et prédiction du token suivant. Le modèle initial contient environ 15 800 paramètres et apprend sur un corpus réduit, sans modèle préentraîné ni API externe. Un filtre conservateur rejette les sorties de faible confiance : la génération libre est un prototype expérimental, pas encore un rédacteur généraliste fiable.
+- **Apprentissage contrôlé (sun-learning.js)** : formulaire permettant d'ajouter manuellement des exemples question/réponse originaux ou autorisés, avec confirmation humaine explicite, limite de 80 exemples, rejet de contenus sensibles et réentraînement avec répétition du corpus initial pour limiter l'oubli. Les poids versionnés sont enregistrés localement et rechargés lors des sessions suivantes.
 - **Mémoire et contexte (sun-memory.js)** : nettoyage de l'historique transmis par la conversation, fenêtre bornée à 8 tours, limite de contenu, expiration des messages anciens (6 heures par défaut) et résolution des demandes de suivi à partir du dernier message utilisateur pertinent. L'historique persistant reste celui de la conversation locale dans l'application ; ce module ne transforme pas les échanges en données d'entraînement.
 - **Sélection des preuves (sun-evidence.js)** : classement lexical des passages, couverture de la question, correspondance des titres, provenance des fichiers, suppression des doublons et rejet des éléments trop faibles.
 - **Planification et rédaction (sun-response.js)** : décomposition des questions, groupement des preuves par sous-question, contrôle des contradictions, puis rédaction d'une synthèse française avec transitions propres et limites explicites lorsque des informations manquent.
 
 sun-brain.js orchestre ces modules. La rédaction structurée (sun-response.js) organise les éléments documentés par question, type de demande et étapes, tout en conservant les sources et les limites. La génération libre est distincte : le MLP prédit les tokens suivants, mais son vocabulaire et son corpus sont modestes. Le modèle est réellement neuronal et entraînable, mais ce n'est ni un Transformer ni un LLM généraliste. Il ne faut pas le confondre avec un modèle de niveau ChatGPT.
 
-Les tests couvrent l'expiration et les limites du contexte, le classement des preuves, la déduplication, la provenance et l'abstention en l'absence de preuves.
+Les tests couvrent l'analyse linguistique, les intentions et corrections simples, la sélection des preuves, la rédaction structurée, le filtre de qualité des brouillons neuronaux, l'apprentissage approuvé, le rechargement des poids et l'abstention en l'absence de preuves.
 
 ### Corpus français et mathématiques — 1.0.0
 
