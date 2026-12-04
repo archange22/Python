@@ -1131,6 +1131,17 @@
   function retrieveDocs(query) {
     if (!searchIndex.length) return null;
     const queryData = getQueryTerms(query);
+    const memoryMatches = memoryEngine
+      ? memoryEngine.recall(query, { limit: 3 }).filter(item => item.score >= 0.25)
+      : [];
+    // Explicit notes may gently expand retrieval, but are never inserted as documentary evidence.
+    memoryMatches.forEach(item => {
+      tokenizeField(item.text).slice(0, 20).forEach(token => {
+        if (!queryData.base.includes(token) && !STOP_QUERY_WORDS.has(token)) {
+          queryData.weighted.set(token, Math.max(queryData.weighted.get(token) || 0, 0.12));
+        }
+      });
+    });
     if (!queryData.base.length) return null;
 
     const neural = classify(query);
@@ -1264,7 +1275,13 @@
       });
     }
 
-    return { best, alternatives, candidates: ranked.slice(0, 28), queryTerms: queryData.base, coverage: covered.size / queryData.base.length };
+    return {
+      best, alternatives, candidates: ranked.slice(0, 28),
+      queryTerms: queryData.base, coverage: covered.size / queryData.base.length,
+      memoryContext: memoryMatches.map(item => ({
+        id: item.id, category: item.category, score: Number(item.score.toFixed(3))
+      }))
+    };
   }
   function buildContextQuery(message, history) {
     if (memoryEngine) return memoryEngine.resolve(message, history).query;
@@ -1865,6 +1882,13 @@
       return notes.length
         ? "Voici les notes que tu m’as explicitement demandé de retenir :\n\n" + notes.map(item => "- " + item.text).join("\n")
         : "Je n’ai aucune note enregistrée dans la mémoire locale.";
+    }
+    const recallMatch = text.match(/^(?:rappelle(?: moi)?|retrouve|qu as tu retenu sur|que sais tu sur)\s+(.+)$/);
+    if (recallMatch) {
+      const notes = memoryEngine ? memoryEngine.recall(recallMatch[1], { limit: 3 }) : [];
+      return notes.length
+        ? "Voici les notes mémorisées qui correspondent à ta demande :\\n\\n" + notes.map(item => "- " + item.text).join("\\n")
+        : "Je n’ai pas trouvé de note mémorisée correspondant à ce sujet.";
     }
     const forgetMatch = text.match(/^oublie (?:la note|que)\s+(.+)$/);
     if (forgetMatch) {
