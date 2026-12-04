@@ -48,6 +48,15 @@
     function clear() {
       examples=[];persist();return train();
     }
+    function prepare() {
+      if(!generator)return {trained:false,reason:"generator-unavailable"};
+      const current=generator.status();
+      if(examples.length && (!current.trained || current.localExamples!==examples.length)) {
+        return train();
+      }
+      return {trained:current.trained,loaded:true,examples:examples.length,
+        localExamples:current.localExamples||0};
+    }
     function status() {
       const model=generator?generator.status():null;
       return {version:VERSION,approvedExamples:examples.length,maxExamples:MAX_EXAMPLES,
@@ -55,7 +64,7 @@
         replayTraining:true,model};
     }
     load();
-    return Object.freeze({teach,train,remove,clear,list:()=>examples.map(item=>({question:item.question,answer:item.answer,createdAt:item.createdAt})),status});
+    return Object.freeze({teach,train,prepare,remove,clear,list:()=>examples.map(item=>({question:item.question,answer:item.answer,createdAt:item.createdAt})),status});
   }
   root.SunLearning=Object.freeze({version:VERSION,create,containsSensitiveText});
 })(typeof window!=="undefined"?window:self);
