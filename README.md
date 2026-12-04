@@ -94,15 +94,18 @@ archangekouaho@gmail.com
 
 https://archange22.github.io/Python/
 
-### Architecture de raisonnement de Sun IA — 1.0.0
+### Architecture linguistique, génération et apprentissage de Sun IA — 1.1.0
 
-Le moteur de réponse s'appuie désormais sur trois modules locaux complémentaires :
+Le moteur associe maintenant cinq modules locaux complémentaires :
 
+- **Compréhension linguistique (sun-language.js)** : normalisation du français courant, repérage des intentions, détection des négations, contraintes et formats demandés, repérage des demandes de suivi et suggestions de correction pour certaines fautes simples.
+- **Génération neuronale (sun-generator.js)** : petit réseau MLP à fenêtre de trois mots, embeddings, couche cachée et prédiction du prochain token. Il apprend sur un corpus initial réduit et peut produire des brouillons libres lorsque la recherche documentaire ne trouve pas de passage.
+- **Apprentissage contrôlé (sun-learning.js)** : ajout d'exemples question/réponse uniquement après approbation humaine explicite, limite de 80 exemples, refus de données sensibles et réentraînement avec répétition du corpus initial pour limiter l'oubli.
 - **Mémoire et contexte (sun-memory.js)** : nettoyage de l'historique transmis par la conversation, fenêtre bornée à 8 tours, limite de contenu, expiration des messages anciens (6 heures par défaut) et résolution des demandes de suivi à partir du dernier message utilisateur pertinent. L'historique persistant reste celui de la conversation locale dans l'application ; ce module ne transforme pas les échanges en données d'entraînement.
 - **Sélection des preuves (sun-evidence.js)** : classement lexical des passages, couverture de la question, correspondance des titres, provenance des fichiers, suppression des doublons et rejet des éléments trop faibles.
 - **Planification et rédaction (sun-response.js)** : décomposition des questions, groupement des preuves par sous-question, contrôle des contradictions, puis rédaction d'une synthèse française avec transitions propres et limites explicites lorsque des informations manquent.
 
-sun-brain.js orchestre ces modules. Le moteur conserve des compositions spécialisées existantes pour les définitions, comparaisons, exemples et procédures ; le nouveau générateur fournit un contrôle de cohérence fondé sur les preuves et une API de génération testable. Il ne s'agit pas d'un LLM généraliste et aucun entraînement sur les conversations privées n'est effectué.
+sun-brain.js orchestre ces modules. La rédaction structurée (sun-response.js) organise les éléments documentés par question, type de demande et étapes, tout en conservant les sources et les limites. La génération libre est distincte : le MLP prédit les tokens suivants, mais son vocabulaire et son corpus sont modestes. Le modèle est réellement neuronal et entraînable, mais ce n'est ni un Transformer ni un LLM généraliste. Il ne faut pas le confondre avec un modèle de niveau ChatGPT.
 
 Les tests couvrent l'expiration et les limites du contexte, le classement des preuves, la déduplication, la provenance et l'abstention en l'absence de preuves.
 
@@ -119,7 +122,7 @@ Le nombre demandé de 555 000 à 1 000 000 mots n'est pas atteint dans cette ver
 - sun-response.js : assemblage de réponses en français à partir de passages sourcés, avec distinction entre une et plusieurs sources et abstention lorsqu'aucune preuve exploitable n'est fournie.
 - sun-brain.js orchestre les modules et expose des fonctions de gestion contrôlée de la mémoire. L'historique de conversation n'est pas ajouté automatiquement au corpus.
 
-Le moteur sait maintenant planifier et rédiger une synthèse guidée à partir des informations indexées. Cette capacité est plus autonome qu'une simple extraction de phrases, mais elle reste contrainte par le corpus, le graphe et les règles du moteur ; elle n'est pas encore une génération libre de niveau LLM.
+La génération libre est disponible comme brouillon expérimental lorsqu'aucune preuve documentaire n'est trouvée. Les conversations ne sont jamais utilisées automatiquement comme données d'entraînement. Pour ajouter un exemple, le développeur doit appeler l'API d'apprentissage avec une validation humaine explicite. Le modèle est stocké localement et son entraînement peut demander du temps sur un téléphone d'entrée de gamme.
 
 
 ### SUN Brain 0.0.5 — première mesure indépendante
