@@ -1711,14 +1711,18 @@
     const first = direct[0] || evidence[0];
     if (first) chosen.push(first);
     if (type === "definition" && first && /\bcondition\b/i.test(first.sentence)) {
-      // A definition can need a short, source-local complement even when that
-      // sentence does not repeat the exact query terms (for example, "if").
-      const ifSentence = answerSentences(first.section).find(sentence =>
+      // A definition can need a short complement from another section of the
+      // same verified lesson, even when that sentence does not repeat query terms.
+      const ifSource = searchIndex.find(indexed =>
+        indexed.section.path === first.section.path &&
+        answerSentences(indexed.section).some(sentence => /\bmot[- ]clé if\b/i.test(sentence))
+      );
+      const ifSentence = ifSource && answerSentences(ifSource.section).find(sentence =>
         /\bmot[- ]clé if\b/i.test(sentence)
       );
       const ifSupport = ifSentence ? {
         sentence: ifSentence,
-        section: first.section,
+        section: ifSource.section,
         score: first.score * 0.9,
         matched: []
       } : null;
