@@ -152,6 +152,9 @@ async function localFetch(input) {
 function createBrain() {
   const source = fs.readFileSync(path.join(ROOT, "sun-brain.js"), "utf8");
   const understandingSource = fs.readFileSync(path.join(ROOT, "sun-understanding.js"), "utf8");
+  const languageSource = fs.readFileSync(path.join(ROOT, "sun-language.js"), "utf8");
+  const generatorSource = fs.readFileSync(path.join(ROOT, "sun-generator.js"), "utf8");
+  const learningSource = fs.readFileSync(path.join(ROOT, "sun-learning.js"), "utf8");
   const memorySource = fs.readFileSync(path.join(ROOT, "sun-memory.js"), "utf8");
   const evidenceSource = fs.readFileSync(path.join(ROOT, "sun-evidence.js"), "utf8");
   const responseSource = fs.readFileSync(path.join(ROOT, "sun-response.js"), "utf8");
@@ -162,6 +165,9 @@ function createBrain() {
     filename: "sun-understanding.js",
     timeout: 10000
   });
+  vm.runInNewContext(languageSource, sandbox, { filename: "sun-language.js", timeout: 10000 });
+  vm.runInNewContext(generatorSource, sandbox, { filename: "sun-generator.js", timeout: 10000 });
+  vm.runInNewContext(learningSource, sandbox, { filename: "sun-learning.js", timeout: 10000 });
   vm.runInNewContext(memorySource, sandbox, { filename: "sun-memory.js", timeout: 10000 });
   vm.runInNewContext(evidenceSource, sandbox, { filename: "sun-evidence.js", timeout: 10000 });
   vm.runInNewContext(responseSource, sandbox, { filename: "sun-response.js", timeout: 10000 });
