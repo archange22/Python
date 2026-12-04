@@ -62,7 +62,7 @@ test("Les réponses affichent le code, les sources et échappent le contenu", ()
 });
 
 test("Le Service Worker utilise le cache actualisé", () => {
-  assert.match(sw, /academique-shell-v31/);
+  assert.match(sw, /academique-shell-v32/);
   assert.match(sw, /knowledge\/catalog\.json/);
   assert.match(sw, /knowledge\/french-math-foundations\.md/);
 });
