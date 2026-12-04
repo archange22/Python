@@ -280,9 +280,13 @@
   }
   function semanticTerms(text) {
     const result=analyze(text),terms=new Set(result.keywords);
+    const shortSemanticTerms = new Set(["if","elif","else","and","or","not","for","in","def","is"]);
     result.concepts.forEach(concept=>{
       const node=BY_ID.get(concept.id); if(!node)return;
-      node.aliases.concat(node.terms).forEach(alias=>tokenize(alias).forEach(token=>{if(lemma(token).length>2)terms.add(lemma(token));}));
+      node.aliases.concat(node.terms).forEach(alias=>tokenize(alias).forEach(token=>{
+        const term=lemma(token);
+        if(term.length>2||shortSemanticTerms.has(term))terms.add(term);
+      }));
     });
     return Array.from(terms);
   }
@@ -295,7 +299,7 @@
         node.aliases.concat(node.terms).forEach(alias=>{
           tokenize(alias).forEach(token=>{
             const term=lemma(token);
-            if(term.length<3||STOP.has(term)||direct.has(term))return;
+            if((term.length<3&&!["if","elif","else","and","or","not","for","in","def","is"].includes(term))||STOP.has(term)||direct.has(term))return;
             const weight=link.depth===1?.16:.08;
             const key=term;
             const current=found.get(key);
