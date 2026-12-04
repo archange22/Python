@@ -236,3 +236,36 @@ test("Le tokenizer français et le décodeur restent contraints aux preuves", ()
   assert.match(decoded.answer, /J'ai analysé la question/);
   assert.ok(decoded.reasoning.steps.length >= 4);
 });
+
+
+test("SUN rédige une réponse en plusieurs parties à partir de son plan sémantique", () => {
+  const Understanding = loadModule("sun-understanding.js", "SunUnderstanding");
+  const Response = loadModule("sun-response.js", "SunResponse");
+  const query = "Explique Python puis compare JavaScript.";
+  const analysis = Understanding.analyze(query);
+  const answer = Response.generate({
+    query,
+    type: "explanation",
+    analysis,
+    evidence: [
+      {
+        sentence: "Python est un langage de programmation utilisé pour écrire des scripts et des applications.",
+        section: { path: "knowledge/python-practice.md" },
+        score: 8
+      },
+      {
+        sentence: "JavaScript ajoute les interactions dans une page Web et manipule le DOM.",
+        section: { path: "knowledge/web-practices.md" },
+        score: 6
+      }
+    ]
+  });
+  assert.equal(answer.accepted, true);
+  assert.equal(answer.generation, "structured-synthesis-v1");
+  assert.equal(answer.reasoning.questionCount, 2);
+  assert.equal(answer.reasoning.answeredParts, 2);
+  assert.match(answer.answer, /Partie 1/);
+  assert.match(answer.answer, /Partie 2/);
+  assert.match(answer.answer, /J'ai analysé la question/);
+  assert.match(answer.answer, /Sources :/);
+});
