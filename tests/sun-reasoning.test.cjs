@@ -269,3 +269,36 @@ test("SUN rédige une réponse en plusieurs parties à partir de son plan séman
   assert.match(answer.answer, /Après analyse de la demande/);
   assert.match(answer.answer, /Sources :/);
 });
+
+
+const SunReasoning = require("../sun-reasoning.js");
+
+test("SUN Reasoning 0.5 passe tous ses autotests internes", () => {
+  assert.equal(SunReasoning.version, "0.5.0");
+  const report = SunReasoning.selfTest();
+  assert.equal(report.failed, 0, JSON.stringify(report.failures));
+  assert.ok(report.passed >= 54);
+});
+
+test("Le moteur bloque les résultats non finis et les données physiquement impossibles", () => {
+  const overflow = SunReasoning.tryAnswer("10^1000");
+  assert.equal(overflow.kind, "erreur");
+  const discount = SunReasoning.tryAnswer("Réduction de 150 % sur 80");
+  assert.equal(discount.kind, "erreur");
+  const duration = SunReasoning.tryAnswer("Calcule la vitesse avec une distance de 100 m et un temps de 0 s");
+  assert.equal(duration.kind, "erreur");
+  const zeroBase = SunReasoning.tryAnswer("20 % de 0");
+  assert.equal(zeroBase.verified, true);
+  assert.equal(zeroBase.value, 0);
+});
+
+test("L'API d'analyse distingue une solution vérifiée d'une question hors domaine", () => {
+  const solved = SunReasoning.analyze("Combien font 12 fois 8 ?");
+  assert.equal(solved.handled, true);
+  assert.equal(solved.status, "verified");
+  assert.equal(solved.domain, "calcul");
+  const unsupported = SunReasoning.analyze("Bonjour Sun");
+  assert.equal(unsupported.handled, false);
+  assert.equal(unsupported.status, "unsupported");
+  assert.equal(unsupported.requiresDocumentarySource, true);
+});
