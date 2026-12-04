@@ -875,5 +875,5 @@ test("Sun Brain 0.1.0 expose son décodeur contraint aux passages sourcés", () 
   assert.equal(answer.accepted, true);
   assert.equal(answer.generation, "extractive-template");
   assert.match(answer.answer, /fraction représente un quotient/);
-  assert.match(answer.answer, /Source : knowledge\\/french-math-foundations\\.md/);
+  assert.ok(answer.answer.includes("Source : knowledge/french-math-foundations.md"));
 });
