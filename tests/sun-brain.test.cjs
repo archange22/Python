@@ -155,8 +155,9 @@ function createBrain() {
   const memorySource = fs.readFileSync(path.join(ROOT, "sun-memory.js"), "utf8");
   const evidenceSource = fs.readFileSync(path.join(ROOT, "sun-evidence.js"), "utf8");
   const responseSource = fs.readFileSync(path.join(ROOT, "sun-response.js"), "utf8");
+  const reasoningSource = fs.readFileSync(path.join(ROOT, "sun-reasoning.js"), "utf8");
   const window = { localStorage };
-  const sandbox = { window, localStorage, fetch: localFetch, URL, TextDecoder };
+  const sandbox = { window, self: window, localStorage, fetch: localFetch, URL, TextDecoder };
   vm.runInNewContext(understandingSource, sandbox, {
     filename: "sun-understanding.js",
     timeout: 10000
@@ -164,6 +165,7 @@ function createBrain() {
   vm.runInNewContext(memorySource, sandbox, { filename: "sun-memory.js", timeout: 10000 });
   vm.runInNewContext(evidenceSource, sandbox, { filename: "sun-evidence.js", timeout: 10000 });
   vm.runInNewContext(responseSource, sandbox, { filename: "sun-response.js", timeout: 10000 });
+  vm.runInNewContext(reasoningSource, sandbox, { filename: "sun-reasoning.js", timeout: 10000 });
   vm.runInNewContext(source, sandbox, {
     filename: "sun-brain.js",
     timeout: 10000
@@ -880,4 +882,13 @@ test("SUN Brain 0.1.0 rédige une synthèse autonome via son API publique", () =
   assert.match(generated.answer, /Voici l'idée essentielle/);
   assert.match(generated.answer, /Le point de départ est le suivant/);
   assert.ok(generated.answer.includes("Source : knowledge/french-math-foundations.md"));
+});
+
+
+test("SUN utilise le moteur de raisonnement pour les calculs et conserve le repli documentaire", async () => {
+  const calculation = await brain.reply("Combien font 12 fois 8 ?");
+  assert.match(calculation, /96/);
+  assert.match(calculation, /Vérification/);
+  const unsupported = await brain.reply("Explique la force de la gravité");
+  assert.match(unsupported, /gravité|gravitation|force/i);
 });
