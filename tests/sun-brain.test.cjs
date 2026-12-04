@@ -857,3 +857,23 @@ test("Sun comprend les commandes françaises explicites pour mémoriser et oubli
   assert.match(sensitive, /n’enregistre pas/i);
   assert.equal(brain.listContextMemories().length, 0);
 });
+
+
+test("Sun Brain 0.1.0 expose son décodeur contraint aux passages sourcés", () => {
+  const answer = brain.generateFromEvidence("fraction dénominateur", "definition", [
+    {
+      sentence: "Une fraction représente un quotient entre deux nombres avec un dénominateur non nul.",
+      section: { path: "knowledge/french-math-foundations.md" },
+      evidenceScore: 8
+    },
+    {
+      sentence: "Le dénominateur indique en combien de parts égales l'unité est partagée.",
+      section: { path: "knowledge/french-math-foundations.md" },
+      evidenceScore: 6
+    }
+  ]);
+  assert.equal(answer.accepted, true);
+  assert.equal(answer.generation, "extractive-template");
+  assert.match(answer.answer, /fraction représente un quotient/);
+  assert.match(answer.answer, /Source : knowledge\\/french-math-foundations\\.md/);
+});
