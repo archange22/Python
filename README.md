@@ -112,7 +112,7 @@ Le fichier knowledge/french-math-foundations.md ajoute un corpus original de **8
 
 Le nombre demandé de 555 000 à 1 000 000 mots n'est pas atteint dans cette version. Produire rapidement un volume de cette taille par répétition ou génération de phrases artificielles gonflerait le fichier sans améliorer la fiabilité. Le corpus doit être élargi par domaines et par lots documentés, avec relecture, exemples variés, tests de couverture et références. Ce fichier n'est pas un entraînement de poids neuronaux et ne transforme pas Sun en grand modèle de langage.
 
-### Chaîne de raisonnement locale — 1.1.0
+### Modules de raisonnement local
 
 - sun-memory.js : fenêtre de conversation bornée, expiration des messages, résolution des demandes de suivi et stockage local de notes uniquement lorsqu'elles sont explicitement enregistrées par l'application. Les notes peuvent être recherchées, oubliées ou effacées.
 - sun-evidence.js : classement lexical et contextuel, couverture des termes, diversité des sources, déduplication, provenance obligatoire et signalement de conflits linguistiques possibles.
@@ -121,6 +121,16 @@ Le nombre demandé de 555 000 à 1 000 000 mots n'est pas atteint dans cette ver
 
 Ces évolutions améliorent l'organisation du contexte et la construction de réponses fondées sur les documents. Elles ne constituent pas une génération libre comparable à un LLM ; les réponses restent limitées aux connaissances réellement indexées et aux règles de composition du moteur.
 
+
+### SUN Brain 0.0.5 — première mesure indépendante
+
+Le benchmark de référence contient 39 questions inédites réparties sur 13 catégories (trois formulations par catégorie). Lors de la mesure initiale :
+
+- couverture du classificateur : 97,4 % (38 questions acceptées sur 39) ;
+- exactitude parmi les questions acceptées : 97,4 % (37 prédictions correctes sur 38) ;
+- F1 macro : 0,958.
+
+Ces valeurs constituent une ligne de base diagnostique, pas une preuve de performance générale : le jeu d'essai est petit et les formulations restent limitées. Les catégories Python et école présentaient notamment un rappel de 0,667 chacune. Il faut élargir le jeu de test avant de fixer un objectif de qualité.
 
 ### SUN Brain 0.0.6 — compréhension lexicale française
 
