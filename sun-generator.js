@@ -93,8 +93,8 @@
     const b2=new Array(vocabSize).fill(0);
     return {embeddings,w1,b1,w2,b2};
   }
-  function validModel(model,size,signature) {
-    return !!(model && model.version===VERSION && model.signature===signature &&
+  function validModel(model,size) {
+    return !!(model && model.version===VERSION &&
       Array.isArray(model.embeddings) && model.embeddings.length===size &&
       model.embeddings.every(row=>Array.isArray(row)&&row.length===EMBED) &&
       Array.isArray(model.w1)&&model.w1.length===HIDDEN &&
@@ -207,7 +207,8 @@
       const newSignature=hash(sequences.map(seq=>seq.join(" ")).join("\n")).toString(16)+"|"+built.vocab.length;
       data=built; signature=newSignature;
       const saved=readSaved();
-      if(validModel(saved&&saved.model,built.vocab.length,newSignature)){
+      if(saved && saved.version===VERSION && saved.signature===newSignature &&
+          validModel(saved.model,built.vocab.length)){
         model=saved.model;report=saved.report||null;
         return {trained:true,loaded:true,epochs:0,vocabulary:built.vocab.length,trainingSamples:built.train.length,validationSamples:built.validation.length,validationLoss:report&&report.validationLoss};
       }
