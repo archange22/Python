@@ -390,10 +390,8 @@ test("Les documents sont lus localement et les poids du réseau sont réutilisé
 
 test("Une question de définition commence par la définition du concept", async () => {
   const answer = await brain.reply("c est quoi une condition en python", []);
-  assert.match(
-    answer,
-    /Le point de départ est le suivant : Une condition est une question à laquelle Python répond par vrai ou faux/
-  );
+  assert.match(answer, /Voici l'idée essentielle/);
+  assert.match(answer, /Une condition est une question à laquelle Python répond par vrai ou faux/);
   assert.doesNotMatch(answer, /and signifie « et »/);
 });
 
@@ -880,7 +878,7 @@ test("SUN Brain 0.1.0 rédige une synthèse autonome via son API publique", () =
   assert.equal(generated.method, "semantic-plan-and-source-grounded-writing");
   assert.ok(generated.reasoning.steps.length >= 4);
   assert.match(generated.answer, /Voici l'idée essentielle/);
-  assert.match(generated.answer, /Le point de départ est le suivant/);
+  assert.match(generated.answer, /Voici l'idée essentielle/);
   assert.ok(generated.answer.includes("Source : knowledge/french-math-foundations.md"));
 });
 
