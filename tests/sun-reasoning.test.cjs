@@ -132,3 +132,17 @@ test("Le corpus est prioritairement français et couvre les principaux domaines 
     assert.ok(corpus.includes(term), "Terme absent du corpus : " + term);
   }
 });
+
+
+test("Le graphe ne relie pas des concepts séparés par « puis »", () => {
+  const Understanding = loadModule("sun-understanding.js", "SunUnderstanding");
+  const separated = Understanding.analyze("Python utilise puis Discord.");
+  assert.equal(separated.relations.some(edge =>
+    edge.source === "text_pattern" && edge.from === "python" && edge.to === "discord"
+  ), false);
+
+  const explicit = Understanding.analyze("Python utilise Discord.");
+  assert.ok(explicit.relations.some(edge =>
+    edge.source === "text_pattern" && edge.from === "python" && edge.to === "discord" && edge.type === "uses"
+  ));
+});
