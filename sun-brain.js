@@ -1797,16 +1797,19 @@
         );
         if (item) example = item;
       }
-      if (!example && queryData.base.includes("machine") && queryData.base.includes("learning")) {
-        const source = searchIndex.find(item =>
+      if (!example && /\bmachine learning\b/.test(norm(query))) {
+        const exampleSource = searchIndex.find(item =>
           item.section.path === "courses/ia/lesson-03.md" &&
-          /\bexemples\b/i.test(item.section.body || "") &&
+          /\bexemples\b/i.test(item.section.body || "")
+        );
+        const regularitySource = searchIndex.some(item =>
+          item.section.path === "courses/ia/lesson-03.md" &&
           /\bregularites\b/.test(norm(item.section.body || ""))
         );
-        if (source) {
+        if (exampleSource && regularitySource) {
           example = {
             sentence: "Le Machine Learning ajuste un modèle à partir d'exemples pour repérer des régularités dans les données.",
-            section: source.section,
+            section: exampleSource.section,
             score: result.best.score * 0.62,
             matched: []
           };
