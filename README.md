@@ -21,7 +21,7 @@ Sun IA est une application web progressive (PWA) à identité solaire. Sa page p
 - Historique des conversations conservé sur l’appareil.
 - Aucun service d’IA externe, aucune clé API et aucun grand modèle de langage.
 
-**Limite importante :** ce n’est pas encore un assistant génératif comparable à ChatGPT, Claude ou Grok. Le réseau neuronal reconnaît des intentions et propose treize familles de sujets, puis la recherche documentaire sélectionne des preuves et compose des réponses à partir des passages disponibles. Cette architecture améliore le repérage du sujet, mais ne produit pas une compréhension générale du monde ni une rédaction libre de type grand modèle de langage. Sun ne peut pas garantir une réponse sur un fait absent de ses documents. Il n’apprend pas automatiquement de nouvelles connaissances à partir des conversations. Ajouter un cours à l’index améliore les documents consultables, mais ne met pas à jour les poids neuronaux.
+**Limite importante :** SUN dispose maintenant d'un planificateur sémantique et d'un moteur de rédaction français qui organise les sous-questions, compare les passages, relie les éléments disponibles et formule une synthèse avec ses propres transitions. Ce n'est toujours pas un grand modèle de langage : le moteur n'apprend pas encore à prédire librement le prochain mot et ne possède pas une connaissance générale du monde. Il ne doit pas inventer les faits absents de ses sources. Les conversations ne mettent pas automatiquement à jour les poids du réseau neuronal.
 
 Les fichiers principaux sont `sun-understanding.js` (analyse linguistique et graphe de concepts), `sun-brain.js` (classification neuronale et recherche documentaire), `sun-ia.js` (interface de discussion) et `sun-ia.css` (présentation).
 
@@ -100,7 +100,7 @@ Le moteur de réponse s'appuie désormais sur trois modules locaux complémentai
 
 - **Mémoire et contexte (sun-memory.js)** : nettoyage de l'historique transmis par la conversation, fenêtre bornée à 8 tours, limite de contenu, expiration des messages anciens (6 heures par défaut) et résolution des demandes de suivi à partir du dernier message utilisateur pertinent. L'historique persistant reste celui de la conversation locale dans l'application ; ce module ne transforme pas les échanges en données d'entraînement.
 - **Sélection des preuves (sun-evidence.js)** : classement lexical des passages, couverture de la question, correspondance des titres, provenance des fichiers, suppression des doublons et rejet des éléments trop faibles.
-- **Génération contrôlée (sun-response.js)** : construction d'une réponse à partir de passages sourcés, avec refus explicite lorsque les preuves ou leur provenance sont absentes.
+- **Planification et rédaction (sun-response.js)** : décomposition des questions, groupement des preuves par sous-question, contrôle des contradictions, puis rédaction d'une synthèse française avec transitions propres et limites explicites lorsque des informations manquent.
 
 sun-brain.js orchestre ces modules. Le moteur conserve des compositions spécialisées existantes pour les définitions, comparaisons, exemples et procédures ; le nouveau générateur fournit un contrôle de cohérence fondé sur les preuves et une API de génération testable. Il ne s'agit pas d'un LLM généraliste et aucun entraînement sur les conversations privées n'est effectué.
 
@@ -119,7 +119,7 @@ Le nombre demandé de 555 000 à 1 000 000 mots n'est pas atteint dans cette ver
 - sun-response.js : assemblage de réponses en français à partir de passages sourcés, avec distinction entre une et plusieurs sources et abstention lorsqu'aucune preuve exploitable n'est fournie.
 - sun-brain.js orchestre les modules et expose des fonctions de gestion contrôlée de la mémoire. L'historique de conversation n'est pas ajouté automatiquement au corpus.
 
-Ces évolutions améliorent l'organisation du contexte et la construction de réponses fondées sur les documents. Elles ne constituent pas une génération libre comparable à un LLM ; les réponses restent limitées aux connaissances réellement indexées et aux règles de composition du moteur.
+Le moteur sait maintenant planifier et rédiger une synthèse guidée à partir des informations indexées. Cette capacité est plus autonome qu'une simple extraction de phrases, mais elle reste contrainte par le corpus, le graphe et les règles du moteur ; elle n'est pas encore une génération libre de niveau LLM.
 
 
 ### SUN Brain 0.0.5 — première mesure indépendante
@@ -174,12 +174,15 @@ Ces valeurs constituent une ligne de base diagnostique, pas une preuve de perfor
 **Limite :** cette recherche est hybride au sens BM25 + graphe de concepts et expansion lexicale pondérée. Elle n'utilise pas d'embeddings neuronaux denses ni de modèle vectoriel entraîné ; ses associations restent limitées aux relations explicitement codées dans le graphe.
 
 
-### SUN Brain 0.1.0 — tokenizer français et décodeur contraint aux sources
+### SUN Brain 0.1.0 — compréhension, planification et rédaction
 
-- Un tokenizer français normalise les accents et conserve les signes de ponctuation comme unités distinctes.
-- Un planificateur trie les phrases documentaires selon la pertinence lexicale, la couverture de la question et le faible signal sémantique.
-- Le décodeur compose une réponse à partir des phrases retenues, retire les doublons, limite le nombre de passages par source et indique les fichiers utilisés.
-- Les réponses sans preuve documentaire admissible restent explicitement refusées.
-- Le chemin de réponse de Sun utilise ce moteur de composition contrôlée ; la méthode est exposée sous le nom `evidence-constrained-extractive-decoder`.
+- Un tokenizer français normalise les accents et conserve la ponctuation.
+- Le moteur analyse la question et récupère les sous-questions déjà identifiées par le moteur linguistique.
+- Il classe les passages documentaires, répartit les preuves entre les différentes parties de la demande et repère les parties qui restent sans réponse suffisante.
+- Il construit un plan de raisonnement vérifiable : compréhension, décomposition, sélection des preuves, contrôle de contradictions et rédaction.
+- Le rédacteur formule ses propres introductions, transitions, explications de structure et limites ; il utilise les passages sourcés pour les affirmations factuelles.
+- Il peut produire une réponse partielle lorsqu'une partie de la demande n'est pas documentée, au lieu de prétendre tout savoir.
+- Les notes personnelles mémorisées restent séparées des preuves documentaires.
 
-**Limite fondamentale :** la 0.1.0 n'est pas un modèle de langage neuronal génératif. Le tokenizer et le planificateur organisent des mots et des passages existants ; le décodeur extrait et assemble des phrases avec des gabarits. Il n'apprend pas à prédire le prochain token et ne rédige pas librement des connaissances nouvelles. Un véritable petit Transformer propriétaire nécessiterait un corpus d'entraînement de qualité, un tokenizer sous-mots dédié, une boucle d'entraînement reproductible, des ressources de calcul, des checkpoints et une évaluation indépendante de la génération. Ce travail reste une phase distincte et nettement plus lourde.
+**Limite fondamentale :** cette 0.1.0 est un moteur de raisonnement symbolique et de rédaction guidée, pas encore un modèle neuronal génératif entraîné à écrire librement. Ses formulations sont composées par un moteur local et ses faits proviennent du corpus vérifié. Un petit modèle neuronal génératif autonome reste l'étape suivante ; il nécessitera un corpus d'entraînement préparé, un entraînement reproductible et des tests de qualité avant de remplacer ce rédacteur contrôlé.
+
