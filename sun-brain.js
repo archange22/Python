@@ -348,18 +348,48 @@
     "a au aux avec ce ces cette dans de des du elle en et eux il je la le les leur lui ma mais me mes moi mon ne nos notre nous on ou par pas pour qu que quelle quelles quels qui sa sans se ses son sur ta te tes toi ton tu un une vos votre vous y est sont comme comment explique expliquer aide donne faire fais fait".split(" ")
   );
 
+  function tokenSupport(token) {
+    if (index.has("w:" + token)) {
+      return { token, exact: true, supported: true, coverage: 1, matchedNgrams: 0 };
+    }
+    if (token.length < 4) {
+      return { token, exact: false, supported: false, coverage: 0, matchedNgrams: 0 };
+    }
+    const grams = Array.from(new Set(
+      Array.from({ length: token.length - 2 }, (_, i) => token.slice(i, i + 3))
+    ));
+    const matched = grams.filter(gram => index.has("c:" + gram));
+    const coverage = grams.length ? matched.length / grams.length : 0;
+    return {
+      token, exact: false,
+      supported: matched.length >= 2 && coverage >= 0.4,
+      coverage: Number(coverage.toFixed(4)),
+      matchedNgrams: matched.length
+    };
+  }
+
   function classify(s) {
     const normalized = norm(s);
     const tokens = normalized.split(" ").filter(token =>
       token.length >= 2 && !CONTENT_STOP_WORDS.has(token)
     );
-    const knownTokens = tokens.filter(token => index.has("w:" + token));
-    const evidenceCoverage = tokens.length ? knownTokens.length / tokens.length : 0;
+    const tokenEvidence = tokens.map(tokenSupport);
+    const exactTokens = tokenEvidence.filter(item => item.exact);
+    const approximateTokens = tokenEvidence.filter(item => item.supported && !item.exact);
+    const supportedTokens = tokenEvidence.filter(item => item.supported);
+    const evidenceCoverage = tokens.length ? supportedTokens.length / tokens.length : 0;
+    const exactTokenCoverage = tokens.length ? exactTokens.length / tokens.length : 0;
+    const subwordTokenCoverage = tokens.length ? approximateTokens.length / tokens.length : 0;
     const active = Array.from(new Set(feats(s).filter(feature => index.has(feature)).map(feature => index.get(feature))));
-    if (!active.length || !knownTokens.length) {
+    const hasMinimumLexicalEvidence = exactTokens.length > 0 || approximateTokens.length >= 2;
+    if (!active.length || !supportedTokens.length || !hasMinimumLexicalEvidence) {
       return {
         intent: null, candidateIntent: null, confidence: 0, rawConfidence: 0,
-        margin: 0, evidenceCoverage, accepted: false, reason: "insufficient_known_tokens"
+        margin: 0, evidenceCoverage: Number(evidenceCoverage.toFixed(4)),
+        exactTokenCoverage: Number(exactTokenCoverage.toFixed(4)),
+        subwordTokenCoverage: Number(subwordTokenCoverage.toFixed(4)),
+        exactTokenCount: exactTokens.length, approximateTokenCount: approximateTokens.length,
+        accepted: false, reason: "insufficient_lexical_evidence"
       };
     }
     const hiddenValues = w1.map((row, j) => {
@@ -388,6 +418,10 @@
       rawConfidence: Number(best.rawConfidence.toFixed(4)),
       margin: Number(margin.toFixed(4)),
       evidenceCoverage: Number(evidenceCoverage.toFixed(4)),
+      exactTokenCoverage: Number(exactTokenCoverage.toFixed(4)),
+      subwordTokenCoverage: Number(subwordTokenCoverage.toFixed(4)),
+      exactTokenCount: exactTokens.length,
+      approximateTokenCount: approximateTokens.length,
       accepted,
       reason: accepted ? "sufficient_evidence" : "low_confidence_or_ambiguous",
       kind: best.label.startsWith("topic_") ? "topic" : "conversation"
@@ -1920,7 +1954,7 @@
       };
     },
     modelInfo: {
-      version: "0.0.4",
+      version: "0.0.6",
       type: "local-feedforward-neural-message-and-topic-classifier",
       confidenceMethod: "temperature-scaled-softmax-with-token-evidence-and-margin-guard",
       confidenceTemperature: CLASSIFIER_TEMPERATURE,
