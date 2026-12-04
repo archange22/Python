@@ -135,3 +135,16 @@ test("Le classificateur fournit un benchmark indépendant et reproductible", asy
   assert.equal(unknown.accepted, false, "Une entrée sans preuve lexicale connue doit être rejetée.");
   assert.equal(unknown.intent, null);
 });
+
+
+
+test("Le classificateur tolère une faute de frappe appuyée par les sous-mots", async () => {
+  const brain = loadBrain();
+  await brain.ready();
+  const prediction = brain.classifyIntent("Je veux apprendre le pythn.");
+  assert.equal(prediction.accepted, true, "Une faute légère doit conserver assez de preuve lexicale.");
+  assert.equal(prediction.intent, "topic_python");
+  assert.ok(prediction.approximateTokenCount >= 1);
+  assert.ok(prediction.exactTokenCoverage < 1);
+  assert.ok(prediction.evidenceCoverage >= 0.6);
+});
