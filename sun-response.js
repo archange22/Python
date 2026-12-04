@@ -42,8 +42,10 @@
     }));
   }
 
-  function prepareClaims(query, evidence) {
-    const terms = queryTerms(query);
+  function prepareClaims(query, evidence, semanticTerms) {
+    const terms = Array.from(new Set(queryTerms(query).concat(
+      Array.isArray(semanticTerms) ? semanticTerms.filter(term => typeof term === "string") : []
+    )));
     const raw = Array.isArray(evidence) ? evidence : [];
     const seen = new Set();
     const claims = [];
@@ -84,13 +86,18 @@
     const type = data.type || "explanation";
     const analysis = data.analysis || null;
     const advancedAnalysis = data.advancedAnalysis || analysis;
-    const terms = queryTerms(query);
+    const semanticTerms = Array.from(new Set(
+      []
+        .concat(analysis && Array.isArray(analysis.semanticTerms) ? analysis.semanticTerms : [])
+        .concat(advancedAnalysis && Array.isArray(advancedAnalysis.semanticTerms) ? advancedAnalysis.semanticTerms : [])
+    ));
+    const terms = Array.from(new Set(queryTerms(query).concat(semanticTerms)));
     const questions = splitQuestions(query, analysis);
-    const candidates = prepareClaims(query, data.evidence);
+    const candidates = prepareClaims(query, data.evidence, semanticTerms);
     const sourceCounts = new Map();
     const selected = [];
     const groups = questions.map((question, index) => {
-      const subTerms = queryTerms(question.text);
+      const subTerms = Array.from(new Set(queryTerms(question.text).concat(semanticTerms)));
       const ranked = candidates.map(item => {
         const matched = subTerms.filter(term =>
           item.matchedTokens.includes(term) || queryTerms(item.sentence).includes(term)
