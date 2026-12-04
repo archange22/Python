@@ -62,7 +62,7 @@ test("Les réponses affichent le code, les sources et échappent le contenu", ()
 });
 
 test("Le Service Worker utilise le cache actualisé", () => {
-  assert.match(sw, /academique-shell-v32/);
+  assert.match(sw, /academique-shell-v34/);
   assert.match(sw, /knowledge\/catalog\.json/);
   assert.match(sw, /knowledge\/french-math-foundations\.md/);
 });
@@ -165,9 +165,10 @@ test("Le moteur de raisonnement est chargé avant Sun Brain et disponible hors c
   assert.ok(html.indexOf('src="./sun-reasoning.js"') < html.indexOf('src="./sun-brain.js"'));
   assert.ok(sw.includes("./sun-reasoning.js"));
   assert.ok(brain.includes("reasoningEngine.tryAnswer(message)"));
-  assert.ok(reasoning.includes("version: '0.4.0'"));
+  assert.ok(reasoning.includes("version: '0.5.0'"));
   const engine = require("../sun-reasoning.js");
   const result = engine.selfTest();
   assert.equal(result.failed, 0, JSON.stringify(result.failures));
-  assert.equal(result.passed, 46);
+  assert.ok(result.passed >= 54, 'La couverture interne doit inclure les nouveaux contrôles de fiabilité.');
+  assert.equal(typeof engine.analyze, 'function');
 });
