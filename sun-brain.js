@@ -2051,7 +2051,14 @@
       }
     }
     await ready;
-    const contextualQuery = buildContextQuery(message, history);
+    let contextualQuery = buildContextQuery(message, history);
+    if (linguisticContext && linguisticContext.refersToPrevious &&
+        Array.isArray(linguisticContext.previousTopic) && linguisticContext.previousTopic.length) {
+      const missingTopics = linguisticContext.previousTopic.filter(label =>
+        !norm(contextualQuery).includes(norm(label))
+      );
+      if (missingTopics.length) contextualQuery += " " + missingTopics.join(" ");
+    }
     return searchDocs(contextualQuery);
   }
   window.SunBrain = {
