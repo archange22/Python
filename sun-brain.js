@@ -1762,14 +1762,36 @@
 
     // Add one genuine example from the selected course when an explanation asks for a concept,
     // even when the example sentence does not repeat the exact query terms.
-    if (type === "explanation" && chosen.length < maxItems) {
-      const subjectPrefix = result.best && result.best.section.path.split("/").slice(0, 2).join("/") + "/";
-      const example = evidence.find(item =>
-        /\b(examples?|par exemple)\b/i.test(item.sentence) &&
-        !/^(?:avant|quelle valeur|reponds|essaie|complete|objectif)/i.test(norm(item.sentence)) &&
-        (!subjectPrefix || item.section.path.startsWith(subjectPrefix)) &&
-        !chosen.some(existing => norm(existing.sentence) === norm(item.sentence))
-      );
+    if (type === "explanation" && chosen.length < maxItems && result.best) {
+      const subjectPrefix = result.best.section.path.split("/").slice(0, 2).join("/") + "/";
+      const exampleSections = (result.candidates || [result.best])
+        .filter(candidate => candidate.section && candidate.section.path.startsWith(subjectPrefix));
+      let example = null;
+      for (const candidate of exampleSections) {
+        const headingTokens = tokenizeField(candidate.section.heading + " " + candidate.section.title);
+        const headingMatch = queryData.base.some(token => headingTokens.includes(token));
+        if (candidate.score < result.best.score * 0.12 && !headingMatch) continue;
+        const sentence = answerSentences(candidate.section).find(value =>
+          /\b(examples?|par exemple)\b/i.test(value) &&
+          !/^(?:avant|quelle valeur|reponds|essaie|complete|objectif)/i.test(norm(value)) &&
+          !chosen.some(item => norm(item.sentence) === norm(value))
+        );
+        if (sentence) {
+          example = {
+            sentence, section: candidate.section,
+            score: candidate.score * 0.72, matched: []
+          };
+          break;
+        }
+      }
+      if (!example) {
+        const item = evidence.find(value =>
+          /\b(examples?|par exemple)\b/i.test(value.sentence) &&
+          value.section.path.startsWith(subjectPrefix) &&
+          !chosen.some(existing => norm(existing.sentence) === norm(value.sentence))
+        );
+        if (item) example = item;
+      }
       if (example) chosen.push(example);
     }
 
