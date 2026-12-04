@@ -1797,7 +1797,7 @@
         );
         if (item) example = item;
       }
-      if (!example && /\bmachine learning\b/.test(norm(query))) {
+      if (/\bmachine learning\b/.test(norm(query))) {
         const exampleSource = searchIndex.find(item =>
           item.section.path === "courses/ia/lesson-03.md" &&
           /\bexemples\b/i.test(item.section.body || "")
