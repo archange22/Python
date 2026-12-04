@@ -1760,6 +1760,22 @@
       });
     }
 
+    // Add one genuine example from the selected course when an explanation asks for a concept,
+    // even when the example sentence does not repeat the exact query terms.
+    if (type === "explanation" && chosen.length < maxItems && first) {
+      const exampleSentence = answerSentences(first.section).find(sentence =>
+        /\b(exemple|par exemple)\b/i.test(sentence) &&
+        !/^(?:avant|quelle valeur|reponds|essaie|complete|objectif)/i.test(norm(sentence)) &&
+        !chosen.some(item => norm(item.sentence) === norm(sentence))
+      );
+      if (exampleSentence) {
+        chosen.push({
+          sentence: exampleSentence, section: first.section,
+          score: first.score * 0.72, matched: first.matched || []
+        });
+      }
+    }
+
     const generated = responseEngine ? responseEngine.generate({ query, type, evidence: chosen, analysis: languageEngine ? languageEngine.analyze(query) : null }) : null;
     if (generated && !generated.accepted) return generated.answer;
     let answer = generated && generated.accepted
