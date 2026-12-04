@@ -172,6 +172,15 @@
     return text ? text.charAt(0).toLowerCase() + text.slice(1) : text;
   }
 
+  function smoothFrench(value) {
+    return String(value || "")
+      .replace(/\bque une\b/gi, "qu'une")
+      .replace(/\bque un\b/gi, "qu'un")
+      .replace(/\bque il\b/gi, "qu'il")
+      .replace(/\bque elle\b/gi, "qu'elle")
+      .replace(/\bque on\b/gi, "qu'on");
+  }
+
   function sentenceEnd(value) {
     const text = String(value || "").trim();
     return /[.!?]$/.test(text) ? text : text + ".";
@@ -209,18 +218,18 @@
   function generatedClaim(claim, index, type) {
     const fact = sentenceEnd(claim.sentence);
     const body = lowerInitial(fact);
-    if (type === "procedure") return "Étape " + (index + 1) + " : " + body;
+    if (type === "procedure") return smoothFrench("Étape " + (index + 1) + " : " + body);
     if (type === "comparison") {
-      return (index === 0 ? "Premier élément : " : "Autre élément : ") + body;
+      return smoothFrench((index === 0 ? "Premier élément : " : "Autre élément : ") + body);
     }
     if (type === "definition") {
-      return index === 0
+      return smoothFrench(index === 0
         ? "Le point de départ est le suivant : " + fact
-        : "Pour compléter cette définition, le document précise que " + body;
+        : "Pour compléter cette définition, le document précise que " + body);
     }
-    if (index === 0) return "Le premier point important est que " + body;
-    if (index === 1) return "Un autre élément permet de préciser cela : " + fact;
-    return "La suite complète l'explication : " + fact;
+    if (index === 0) return smoothFrench("Le premier point important est que " + body);
+    if (index === 1) return smoothFrench("Un autre élément permet de préciser cela : " + fact);
+    return smoothFrench("La suite complète l'explication : " + fact);
   }
 
   // This writer creates its own structure and connective prose, while keeping
