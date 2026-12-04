@@ -1776,12 +1776,12 @@
       let example = null;
       for (const section of exampleSections) {
         const rawSentences = String(section.body || "")
-          .replace(/\\r/g, "")
-          .split(/(?<=[.!?])\\s+|\\n+/)
-          .map(value => value.replace(/^[-*]\\s*/, "").trim())
+          .replace(/\r/g, "")
+          .split(/(?<=[.!?])\s+|\n+/)
+          .map(value => value.replace(/^[-*]\s*/, "").trim())
           .filter(value => value.length >= 24 && value.length <= 500);
         const sentence = rawSentences.find(value =>
-          /\\b(examples?|par exemple)\\b/i.test(value) &&
+          /\b(examples?|par exemple)\b/i.test(value) &&
           !/^(?:avant|quelle valeur|reponds|essaie|complete|objectif|exemple de demande)/i.test(norm(value)) &&
           !chosen.some(item => norm(item.sentence) === norm(value))
         );
@@ -1795,7 +1795,7 @@
       }
       if (!example) {
         const item = evidence.find(value =>
-          /\\b(examples?|par exemple)\\b/i.test(value.sentence) &&
+          /\b(examples?|par exemple)\b/i.test(value.sentence) &&
           value.section.path.startsWith(subjectPrefix) &&
           !chosen.some(existing => norm(existing.sentence) === norm(value.sentence))
         );
