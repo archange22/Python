@@ -1261,6 +1261,7 @@
     }
     const second = ranked.find(item => item !== best) || null;
     if (!best || best.score < 0.85 || best.coverage < 0.2) return null;
+    if (queryData.base.length >= 3 && best.matchedTokens.length < 2) return null;
     if (queryData.base.length >= 3 && best.coverage < 0.5 && !topicRoutedCandidate) return null;
     if (!topicRoutedCandidate && second && second.score >= best.score * 0.98 &&
         second.coverage > best.coverage && best.coverage < 0.6) return null;
@@ -1870,7 +1871,7 @@
     return composeEvidence(query, result, collectEvidence(query, result, 30), type);
   }
   function extractName(s) {
-    const m = norm(s).match(/(?:je m appelle|moi c est|mon nom est|appelle moi|je suis)\s+([a-z]{2,22})/);
+    const m = norm(s).match(/^(?:je m appelle|moi c est|mon nom est|appelle moi|je suis)\s+([a-z]{2,22})$/);
     if (!m || ["sun", "ia", "bien", "fatigue"].includes(m[1])) return "";
     return m[1].charAt(0).toUpperCase() + m[1].slice(1);
   }
