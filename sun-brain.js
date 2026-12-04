@@ -961,7 +961,7 @@
     "qui", "que", "quoi", "quel", "quelle", "quels", "quelles", "comment",
     "pourquoi", "explique", "expliquer", "donne", "donner", "montre", "montrer",
     "faire", "fait", "fais", "cest", "estce", "peux", "peut", "on", "il", "elle",
-    "entre", "vers", "difference", "fonctionne", "fonctionner", "une", "les", "leurs",
+    "entre", "vers", "difference", "fonctionne", "fonctionner", "une", "les", "leur", "leurs",
     "je", "tu", "ils", "elles", "aide", "y", "comme"
   ]);
 
