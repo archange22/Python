@@ -277,7 +277,7 @@ test("SUN Reasoning 0.5 passe tous ses autotests internes", () => {
   assert.equal(SunReasoning.version, "0.5.0");
   const report = SunReasoning.selfTest();
   assert.equal(report.failed, 0, JSON.stringify(report.failures));
-  assert.ok(report.passed >= 54);
+  assert.ok(report.passed >= 56);
 });
 
 test("Le moteur bloque les résultats non finis et les données physiquement impossibles", () => {
