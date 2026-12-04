@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const VERSION = "1.2.0";
+  const VERSION = "1.3.0";
   const STOP = new Set("a au aux avec ce ces cette dans de des du elle en et eux il je la le les leur lui ma mais me mes moi mon ne nos notre nous on ou par pas pour qu que quelle quelles quels qui sa sans se ses son sur ta te tes toi ton tu un une vos votre vous y est sont comme donc alors tres plus moins peut peux faire fais fait avoir etre comment pourquoi quoi".split(/\s+/));
   const WORDS = {
     apprends:"apprendre", apprend:"apprendre", appris:"apprendre", apprentissage:"apprendre",
@@ -157,6 +157,7 @@
     return result.sort((a,b)=>b.confidence-a.confidence||a.label.localeCompare(b.label,"fr"));
   }
   const RELATION_PATTERNS = [
+    ["est pas un|est pas une|est un|est une|constitue un|constitue une","is_a"],
     ["fait partie de|appartient a|est un composant de|est compose de|comprend","part_of"],
     ["sert a|permet de|est utilise pour|a pour role de","used_for"],
     ["utilise|emploie|s appuie sur|repose sur","uses"],
@@ -189,7 +190,9 @@
     const found=[];
     const ids=new Set(concepts.map(item=>item.id));
     EDGES.forEach(([from,to,type])=>{
-      if(ids.has(from)&&ids.has(to))found.push({from,to,type,source:"concept_graph",confidence:.88});
+      if(ids.has(from)&&ids.has(to))found.push({
+        from,to,type,source:"concept_graph",confidence:.88,polarity:"positive",negated:false
+      });
     });
     const clauses=s.split(/[,;.!?]+|\bmais\b|\bpuis\b|\bensuite\b/i).filter(Boolean);
     clauses.forEach(clause=>{
@@ -202,18 +205,52 @@
       const cueAt=clause.indexOf(cue);
       const left=unique.filter(item=>item.end<=cueAt).at(-1);
       const right=unique.find(item=>item.start>=cueAt+cue.length);
+      const negated=/\b(?:ne|n)\b[^.!?]{0,45}\b(?:pas|jamais|aucun|aucune|plus|ni)\b/.test(clause)||
+        /\bsans\b/.test(clause);
+      const polarity=negated?"negative":"positive";
       if(left&&right&&left.id!==right.id)
-        found.push({from:left.id,to:right.id,type,source:"text_pattern",confidence:.82});
+        found.push({from:left.id,to:right.id,type,source:"text_pattern",confidence:.82,polarity,negated});
       else if(type==="contrasts_with"&&unique.length>=2)
-        found.push({from:unique[0].id,to:unique[1].id,type,source:"text_pattern",confidence:.82});
+        found.push({from:unique[0].id,to:unique[1].id,type,source:"text_pattern",confidence:.82,polarity,negated});
     });
-    return found.filter((item,index,all)=>all.findIndex(other=>other.from===item.from&&other.to===item.to&&other.type===item.type)===index);
+    return found.filter((item,index,all)=>all.findIndex(other=>
+      other.from===item.from&&other.to===item.to&&other.type===item.type&&
+      (other.polarity||"positive")===(item.polarity||"positive")
+    )===index);
+  }
+  function contradictionsIn(relations) {
+    const grouped=new Map();
+    relations.forEach(item=>{
+      const key=[item.from,item.to,item.type].join("::");
+      if(!grouped.has(key))grouped.set(key,{from:item.from,to:item.to,type:item.type,positive:[],negative:[]});
+      const group=grouped.get(key);
+      group[item.polarity==="negative"?"negative":"positive"].push(item.source);
+    });
+    return Array.from(grouped.values()).filter(item=>item.positive.length&&item.negative.length)
+      .map(item=>({
+        from:item.from,to:item.to,type:item.type,
+        positiveSources:Array.from(new Set(item.positive)),
+        negativeSources:Array.from(new Set(item.negative)),
+        reason:"opposite-polarities-for-same-directed-relation"
+      }));
+  }
+  function decomposeQuestion(text) {
+    const normalized=normalize(text);
+    const rawParts=normalized.split(/[,;.!?]+|\b(?:puis|ensuite|mais|et aussi)\b/i)
+      .map(part=>part.trim()).filter(Boolean);
+    const parts=rawParts.map((part,index)=>({
+      index:index+1,text:part,type:questionType(part),
+      concepts:conceptsIn(part).map(item=>item.id)
+    }));
+    return {count:parts.length,isMultiPart:parts.length>1,parts};
   }
   function analyze(text) {
     const normalized=normalize(text), tokens=tokenize(text), lemmas=tokens.map(lemma);
-    const negations=tokens.filter(token=>["pas","jamais","plus","aucun","aucune","ni","sans"].includes(token));
+    const negations=tokens.filter(token=>["n","ne","pas","jamais","plus","aucun","aucune","ni","sans"].includes(token));
     const keywords=Array.from(new Set(lemmas.filter(token=>token.length>2&&!STOP.has(token)&&!["cela","est","avoir","etre"].includes(token))));
     const concepts=conceptsIn(normalized), relations=relationsIn(normalized,concepts);
+    const contradictions=contradictionsIn(relations);
+    const decomposition=decomposeQuestion(text);
     const conceptConnections=[];
     if(concepts.length<=8){
       for(let i=0;i<concepts.length;i++){
@@ -231,7 +268,15 @@
     const followUp=tokens.length<=6&&/\b(exemple|pourquoi|comment|ensuite|plus simple|developpe|continue|celui ci|celle ci|lequel|laquelle|et ca|et pour|et si)\b/.test(normalized);
     const first=String(text||"").trim();
     const speechAct=!first?"empty":(/[?？]\s*$/.test(first)||/^(qui|que|quoi|quel|quelle|comment|pourquoi|ou|quand|combien|c est quoi|ce est quoi|qu est ce)\b/.test(normalized))?"question":/^(explique|donne|montre|aide|dis|compare|resume|traduis|calcule|fais|ecris|construis|cree|analyse|cherche)\b/.test(normalized)?"directive":"statement";
-    return {version:VERSION,normalized,tokens,lemmas,keywords,negations,hasNegation:negations.length>0||/\bne\b/.test(normalized),speechAct,questionType:questionType(text),concepts,relations,conceptConnections,clauses,followUp,needsContext:followUp,primarySubject:concepts.length?concepts[0].subject:null,conceptIds:concepts.map(item=>item.id)};
+    return {
+      version:VERSION,normalized,tokens,lemmas,keywords,negations,
+      hasNegation:negations.length>0||/\bne\b|\bn['’]/.test(normalized),
+      speechAct,questionType:questionType(text),concepts,relations,contradictions,
+      hasContradiction:contradictions.length>0,
+      subquestions:decomposition.parts,isMultiPartQuestion:decomposition.isMultiPart,
+      conceptConnections,clauses,followUp,needsContext:followUp,
+      primarySubject:concepts.length?concepts[0].subject:null,conceptIds:concepts.map(item=>item.id)
+    };
   }
   function semanticTerms(text) {
     const result=analyze(text),terms=new Set(result.keywords);
@@ -281,7 +326,7 @@
     return results.sort((a,b)=>a.length-b.length).slice(0,3);
   }
   window.SunUnderstanding=Object.freeze({
-    version:VERSION,normalize,tokenize,lemma,analyze,semanticTerms,relatedConcepts,relationPaths,
+    version:VERSION,normalize,tokenize,lemma,analyze,decomposeQuestion,semanticTerms,relatedConcepts,relationPaths,
     concepts:NODES.map(node=>({id:node.id,label:node.label,subject:node.subject})),
     relations:EDGES.map(edge=>({from:edge[0],to:edge[1],type:edge[2],directed:true}))
   });
