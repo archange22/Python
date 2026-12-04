@@ -112,7 +112,7 @@ test("Le générateur répond à partir de preuves sourcées et s'abstient sans 
     }]
   });
   assert.equal(single.accepted, true);
-  assert.match(single.answer, /Le point de départ est le suivant/);
+  assert.match(single.answer, /Voici l'idée essentielle/);
   assert.match(single.answer, /Source : knowledge\/french-math-foundations\.md/);
   const multiple = Response.generate({
     query: "fraction dénominateur",
