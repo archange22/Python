@@ -1,7 +1,7 @@
 (function (root) {
   "use strict";
 
-  const VERSION = "1.3.0";
+  const VERSION = "1.4.0";
   const MIN_SENTENCE_LENGTH = 18;
   const MAX_SENTENCE_LENGTH = 1200;
   const STOP_WORDS = new Set(
@@ -136,6 +136,8 @@
     const concepts = analysis && Array.isArray(analysis.concepts)
       ? analysis.concepts.slice(0, 5).map(item => item.label || item.id).filter(Boolean)
       : [];
+    const requestedFormat = analysis && analysis.requestedFormat || null;
+    const linguisticIntent = analysis && analysis.intent || null;
     const contradictions = analysis && Array.isArray(analysis.contradictions)
       ? analysis.contradictions.slice(0, 5) : [];
     const unanswered = groups.filter(item => !item.covered).map(item => item.question);
@@ -157,6 +159,8 @@
       queryTerms: terms,
       coverage: Number(coverage.toFixed(4)),
       concepts,
+      requestedFormat,
+      linguisticIntent,
       groups,
       claims: selected.slice(0, 6),
       sources,
@@ -178,7 +182,12 @@
       .replace(/\bque un\b/gi, "qu'un")
       .replace(/\bque il\b/gi, "qu'il")
       .replace(/\bque elle\b/gi, "qu'elle")
-      .replace(/\bque on\b/gi, "qu'on");
+      .replace(/\bque on\b/gi, "qu'on")
+      .replace(/\bde le\b/gi, "du")
+      .replace(/\bde les\b/gi, "des")
+      .replace(/\ba le\b/gi, "au")
+      .replace(/\ba les\b/gi, "aux")
+      .replace(/\s+/g, " ").trim();
   }
 
   function sentenceEnd(value) {
@@ -207,6 +216,12 @@
     if (prepared.type === "example") {
       return "Voici ce que les exemples disponibles permettent d'illustrer" + subject + " :";
     }
+    if (prepared.requestedFormat === "court") {
+      return "Voici l'essentiel" + subject + " :";
+    }
+    if (prepared.linguisticIntent === "perform_action" || prepared.type === "procedure") {
+      return "Pour réaliser cette demande" + subject + ", suivons une démarche progressive :";
+    }
     if (prepared.type === "summary") {
       return "Voici une synthèse des informations disponibles" + subject + " :";
     }
@@ -217,6 +232,8 @@
     const fact = sentenceEnd(claim.sentence);
     const body = lowerInitial(fact);
     if (type === "procedure") return smoothFrench("Étape " + (index + 1) + " — " + body);
+    if (type === "causal") return smoothFrench(index === 0 ? fact : "Cette précision aide à comprendre la cause : " + body);
+    if (type === "summary") return smoothFrench(index === 0 ? fact : "Autre point à retenir : " + body);
     if (type === "comparison") {
       return smoothFrench((index === 0 ? "Premier point : " : "Point suivant : ") + body);
     }
@@ -276,6 +293,11 @@
       });
     }
 
+    if (count > 0 && prepared.type === "procedure") {
+      sections.push("Vérification : termine en contrôlant que chaque étape a produit le résultat attendu avant de poursuivre.");
+    } else if (count > 1 && prepared.type === "comparison") {
+      sections.push("Lecture comparative : les points doivent être examinés avec les mêmes critères pour éviter une comparaison déséquilibrée.");
+    }
     const uncovered = Array.isArray(prepared.unanswered) ? prepared.unanswered : [];
     if (uncovered.length) {
       sections.push("Limite : je n'ai pas trouvé de passage suffisant pour traiter entièrement " +
@@ -301,7 +323,7 @@
       evidenceCoverage: prepared.coverage,
       reasoning: prepared.reasoning,
       method: "semantic-plan-and-source-grounded-writing",
-      generation: "structured-synthesis-v2"
+      generation: "structured-synthesis-v3"
     };
   }
 
