@@ -1,0 +1,110 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { test } = require("node:test");
+
+const ROOT = path.resolve(__dirname, "..");
+function createStorage() {
+  const values = new Map();
+  return {
+    values,
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); }
+  };
+}
+function loadModules() {
+  const localStorage = createStorage();
+  const window = { localStorage };
+  const sandbox = { window, self: window, localStorage };
+  for (const file of ["sun-understanding.js", "sun-language.js", "sun-generator.js", "sun-learning.js"]) {
+    vm.runInNewContext(fs.readFileSync(path.join(ROOT, file), "utf8"), sandbox, {
+      filename: file,
+      timeout: 15000
+    });
+  }
+  return { window, localStorage };
+}
+
+test("L'analyse linguistique enrichie repère les intentions, contraintes et fautes légères", () => {
+  const { window } = loadModules();
+  const analysis = window.SunLanguage.analyze(
+    "Comment créer une fonction en pythn sur Android, étape par étape ?"
+  );
+  assert.equal(analysis.version, "1.0.0");
+  assert.equal(analysis.intent, "perform_action");
+  assert.equal(analysis.requestedFormat, "etapes");
+  assert.ok(analysis.constraints.includes("mobile"));
+  assert.ok(analysis.typoCandidates.some(item => item.token === "pythn" && item.suggestion === "python"));
+  assert.ok(analysis.frames.length > 0);
+  assert.ok(analysis.actionWords.includes("creer"));
+});
+
+test("L'analyse reconnaît les demandes de suivi à partir de l'historique fourni", () => {
+  const { window } = loadModules();
+  const result = window.SunLanguage.analyze("Et avec celui-ci ?", [
+    { role: "user", content: "Explique les boucles Python." },
+    { role: "assistant", content: "Une boucle répète des instructions." }
+  ]);
+  assert.equal(result.refersToPrevious, true);
+  assert.ok(result.previousTopic);
+});
+
+test("Le générateur neuronal entraîne et expose un modèle prédictif local", () => {
+  const { window, localStorage } = loadModules();
+  const generator = window.SunGenerator.create({ storage: localStorage });
+  const training = generator.train([], { epochs: 8 });
+  assert.equal(training.trained, true);
+  assert.ok(training.trainingSamples > 0);
+  assert.ok(training.validationSamples > 0);
+  const status = generator.status();
+  assert.equal(status.architecture, "3-token-context-embedding-mlp");
+  assert.ok(status.parameters > 1000);
+  assert.equal(status.training, "local-backpropagation");
+  const draft = generator.generate("Comment apprendre Python ?", { maxTokens: 24, seed: "test" });
+  assert.equal(typeof draft.accepted, "boolean");
+  assert.equal(draft.verified, false);
+  assert.equal(typeof draft.reason, "string");
+});
+
+test("L'apprentissage continu exige une validation humaine et rejoue le corpus initial", () => {
+  const { window, localStorage } = loadModules();
+  const generator = window.SunGenerator.create({ storage: localStorage });
+  const learning = window.SunLearning.create(generator, { storage: localStorage });
+  const rejected = learning.teach(
+    "Comment apprendre JavaScript ?",
+    "JavaScript permet de créer des interactions dans une page Web.",
+    false
+  );
+  assert.equal(rejected.saved, false);
+  assert.equal(rejected.reason, "explicit-human-approval-required");
+  assert.equal(learning.status().approvedExamples, 0);
+
+  const accepted = learning.teach(
+    "Comment apprendre JavaScript ?",
+    "JavaScript permet de créer des interactions dans une page Web. On peut commencer par les variables, les fonctions et les événements.",
+    true
+  );
+  assert.equal(accepted.saved, true);
+  assert.equal(learning.status().approvedExamples, 1);
+  assert.equal(learning.status().automaticConversationTraining, false);
+  assert.equal(learning.status().replayTraining, true);
+  assert.equal(accepted.training.trained, true);
+  assert.equal(learning.clear().trained, true);
+  assert.equal(learning.status().approvedExamples, 0);
+});
+
+test("L'apprentissage refuse les secrets et les informations de contact", () => {
+  const { window, localStorage } = loadModules();
+  const learning = window.SunLearning.create(window.SunGenerator.create({ storage: localStorage }), { storage: localStorage });
+  const result = learning.teach(
+    "Comment configurer un compte de test ?",
+    "Le mot de passe : test-secret-123 doit rester privé et ne doit pas être stocké.",
+    true
+  );
+  assert.equal(result.saved, false);
+  assert.equal(result.reason, "sensitive-content-rejected");
+});
