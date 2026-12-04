@@ -165,3 +165,16 @@ test("Les notes explicites orientent la recherche sans devenir des sources docum
   const recalled = await brain.reply("Rappelle-moi ce que je t'ai dit sur Python Android.", []);
   assert.match(recalled, /applications Python sur Android/);
 });
+
+
+test("La recherche hybride expose séparément les expansions sémantiques et les preuves lexicales", async () => {
+  const brain = loadBrain();
+  await brain.ready();
+  const result = brain.searchDocuments("perceptron");
+  assert.ok(result && result.best);
+  assert.ok(Array.isArray(result.semanticExpansion));
+  assert.ok(result.semanticExpansion.length > 0);
+  assert.ok(result.semanticMatchCount >= 0);
+  assert.ok(result.best.semanticScore >= 0);
+  assert.ok(result.best.coverage <= 1);
+});
