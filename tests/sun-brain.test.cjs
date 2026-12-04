@@ -876,7 +876,7 @@ test("SUN Brain 0.1.0 rédige une synthèse autonome via son API publique", () =
     }
   ]);
   assert.equal(generated.accepted, true);
-  assert.equal(generated.generation, "structured-synthesis-v2");
+  assert.equal(generated.generation, "structured-synthesis-v3");
   assert.equal(generated.method, "semantic-plan-and-source-grounded-writing");
   assert.ok(generated.reasoning.steps.length >= 4);
   assert.match(generated.answer, /Voici l'idée essentielle/);
