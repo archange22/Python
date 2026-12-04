@@ -23,6 +23,10 @@ test("Le moteur linguistique est chargé avant Sun Brain et disponible hors conn
   assert.ok(sw.includes("./sun-language.js"));
   assert.ok(sw.includes("./sun-generator.js"));
   assert.ok(sw.includes("./sun-learning.js"));
+  assert.match(ui, /sunLearningForm/);
+  assert.match(ui, /sunLearningConfirmed/);
+  assert.match(ui, /learnFromExample/);
+
   assert.match(sw, /\.\/sun-understanding\.js/);
   assert.match(brain, /window\.SunUnderstanding/);
 });
