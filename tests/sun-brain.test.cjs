@@ -889,6 +889,6 @@ test("SUN utilise le moteur de raisonnement pour les calculs et conserve le repl
   const calculation = await brain.reply("Combien font 12 fois 8 ?");
   assert.match(calculation, /96/);
   assert.match(calculation, /Vérification/);
-  const unsupported = await brain.reply("Explique la force de la gravité");
-  assert.match(unsupported, /gravité|gravitation|force/i);
+  const documentary = await brain.reply("c est quoi une condition en python");
+  assert.match(documentary, /condition/i);
 });
