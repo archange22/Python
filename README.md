@@ -131,3 +131,13 @@ Ces évolutions améliorent l'organisation du contexte et la construction de ré
 - Les tests vérifient la tolérance à une faute de frappe, le rejet d'entrées aléatoires et plusieurs formes morphologiques.
 
 **Limite :** cette étape ne fournit ni analyse grammaticale complète, ni compréhension fiable de toutes les fautes, expressions idiomatiques ou synonymes. Les trigrammes peuvent rapprocher des mots de forme voisine sans en comprendre le sens ; le garde-fou lexical et l'abstention restent donc nécessaires.
+
+
+### SUN Brain 0.0.7 — raisonnement sémantique
+
+- Les relations extraites du texte portent une polarité positive ou négative ; une phrase comme « X n'utilise pas Y » ne doit plus être interprétée comme une relation positive.
+- Le graphe distingue les relations explicites du texte des liens déjà présents dans le graphe de concepts.
+- Les propositions opposées sur une même relation sont exposées dans un diagnostic de contradiction, sans choisir arbitrairement une version.
+- Une demande composée avec « puis », « ensuite », « mais » ou « et aussi » peut être décomposée en sous-questions avec leur type et les concepts détectés.
+
+**Limite :** la contradiction détectée est une opposition de relations représentées par les règles du graphe ; ce n'est pas une vérification de vérité générale. Les nuances, ironies, citations et négations complexes peuvent encore nécessiter une analyse humaine.
