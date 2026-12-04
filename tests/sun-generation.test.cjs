@@ -102,6 +102,25 @@ test("L'apprentissage continu exige une validation humaine et rejoue le corpus i
   assert.equal(learning.status().approvedExamples, 0);
 });
 
+test("Les exemples approuvés sont rechargés et réutilisés après une nouvelle session", () => {
+  const { window, localStorage } = loadModules();
+  const firstGenerator = window.SunGenerator.create({ storage: localStorage });
+  const firstLearning = window.SunLearning.create(firstGenerator, { storage: localStorage });
+  const taught = firstLearning.teach(
+    "Comment apprendre JavaScript ?",
+    "JavaScript permet de créer des interactions dans une page Web. On peut commencer par les variables, les fonctions et les événements.",
+    true
+  );
+  assert.equal(taught.saved, true);
+
+  const reloadedGenerator = window.SunGenerator.create({ storage: localStorage });
+  const reloadedLearning = window.SunLearning.create(reloadedGenerator, { storage: localStorage });
+  assert.equal(reloadedLearning.status().approvedExamples, 1);
+  const prepared = reloadedLearning.prepare();
+  assert.equal(prepared.trained, true);
+  assert.equal(reloadedLearning.status().model.localExamples, 1);
+});
+
 test("L'apprentissage refuse les secrets et les informations de contact", () => {
   const { window, localStorage } = loadModules();
   const learning = window.SunLearning.create(window.SunGenerator.create({ storage: localStorage }), { storage: localStorage });
