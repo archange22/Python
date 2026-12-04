@@ -68,6 +68,11 @@ test("Le générateur neuronal entraîne et expose un modèle prédictif local",
   assert.equal(typeof draft.accepted, "boolean");
   assert.equal(draft.verified, false);
   assert.equal(typeof draft.reason, "string");
+  assert.ok(draft.qualityGate.minimumMeanTokenConfidence >= 0.1);
+  if (draft.accepted) {
+    assert.ok(draft.confidence >= draft.qualityGate.minimumMeanTokenConfidence);
+    assert.ok(draft.tokens >= draft.qualityGate.minimumWords);
+  }
 });
 
 test("L'apprentissage continu exige une validation humaine et rejoue le corpus initial", () => {
