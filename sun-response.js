@@ -194,42 +194,43 @@
 
   function introduction(prepared) {
     const label = conceptLabel(prepared);
-    const subject = label ? " de " + label : "";
+    const subject = label ? " (" + label + ")" : "";
     if (prepared.type === "definition") {
-      return "Tu demandes ce que signifie ce concept" + subject +
-        ". Je vais partir de sa définition, puis préciser les éléments utiles.";
+      return "Voici l'idée essentielle" + subject + " :";
     }
     if (prepared.type === "procedure") {
-      return "Pour répondre à cette demande" + subject +
-        ", je rassemble les indications disponibles et les présente dans un ordre pratique.";
+      return "Voici une démarche organisée" + subject + " :";
     }
     if (prepared.type === "comparison") {
-      return "Pour établir cette comparaison" + subject +
-        ", je sépare les informations disponibles avant de les mettre en relation.";
+      return "Pour comparer les éléments" + subject + ", examinons chaque point séparément :";
     }
     if (prepared.type === "example") {
-      return "Je vais illustrer la question" + subject +
-        " avec les exemples effectivement présents dans les documents.";
+      return "Voici ce que les exemples disponibles permettent d'illustrer" + subject + " :";
     }
-    return "J'ai analysé la question" + subject +
-      ", sélectionné les informations liées au sujet et organisé les éléments qui permettent de l'expliquer.";
+    if (prepared.type === "summary") {
+      return "Voici une synthèse des informations disponibles" + subject + " :";
+    }
+    return "Après analyse de la demande" + subject + ", voici les éléments qui permettent d'y répondre :";
   }
 
   function generatedClaim(claim, index, type) {
     const fact = sentenceEnd(claim.sentence);
     const body = lowerInitial(fact);
-    if (type === "procedure") return smoothFrench("Étape " + (index + 1) + " : " + body);
+    if (type === "procedure") return smoothFrench("Étape " + (index + 1) + " — " + body);
     if (type === "comparison") {
-      return smoothFrench((index === 0 ? "Premier élément : " : "Autre élément : ") + body);
+      return smoothFrench((index === 0 ? "Premier point : " : "Point suivant : ") + body);
     }
     if (type === "definition") {
       return smoothFrench(index === 0
-        ? "Le point de départ est le suivant : " + fact
-        : "Pour compléter cette définition, le document précise que " + body);
+        ? fact
+        : "Un autre élément complète cette définition : " + body);
     }
-    if (index === 0) return smoothFrench("Le premier point important est que " + body);
-    if (index === 1) return smoothFrench("Un autre élément permet de préciser cela : " + fact);
-    return smoothFrench("La suite complète l'explication : " + fact);
+    if (type === "example") {
+      return smoothFrench(index === 0 ? fact : "Autre illustration : " + body);
+    }
+    if (index === 0) return fact;
+    if (index === 1) return smoothFrench("On peut également retenir que " + body);
+    return smoothFrench("Enfin, " + body);
   }
 
   // This writer creates its own structure and connective prose, while keeping
@@ -284,7 +285,7 @@
     if (prepared.contradictions && prepared.contradictions.length) {
       sections.push("Vérification nécessaire : les informations disponibles contiennent des relations opposées. Je ne tranche pas sans source supplémentaire.");
     } else if (count > 1) {
-      sections.push("En reliant ces éléments, on obtient une réponse structurée plutôt qu'une simple phrase isolée. Les passages retenus soutiennent les points présentés ci-dessus.");
+      sections.push("En résumé, ces informations se complètent : elles répondent aux principaux éléments documentés de la demande.");
     }
 
     sections.push((prepared.sourceCount === 1 ? "Source : " : "Sources : ") +
@@ -300,7 +301,7 @@
       evidenceCoverage: prepared.coverage,
       reasoning: prepared.reasoning,
       method: "semantic-plan-and-source-grounded-writing",
-      generation: "structured-synthesis-v1"
+      generation: "structured-synthesis-v2"
     };
   }
 
