@@ -475,7 +475,9 @@ test("Les huit nouvelles leçons sont bien indexées par Sun Brain", () => {
 
 test("Le réseau neuronal v3 reconnaît les catégories de sujets en plus des intentions sociales", () => {
   const info = brain.modelInfo;
-  assert.equal(info.version, "0.0.4");
+  assert.equal(info.version, "0.1.0");
+  assert.equal(info.responseGeneration, "evidence-constrained-extractive-template");
+  assert.equal(info.responseTokenizer, "french-word-and-punctuation-tokenizer");
   assert.equal(info.hiddenNeurons, 24);
   assert.equal(info.topicClasses, 13);
   assert.ok(info.trainingExamples >= 220, "Le modèle doit disposer d'un jeu d'entraînement élargi.");
