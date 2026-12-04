@@ -199,6 +199,8 @@ test("Le moteur décompose une demande en plusieurs opérations", () => {
 test("L'expansion sémantique récupère des termes voisins du graphe", () => {
   const Understanding = loadModule("sun-understanding.js", "SunUnderstanding");
   const expansion = Understanding.relatedSemanticTerms("neurone", { depth: 1 });
+  assert.ok(Understanding.semanticTerms("condition Python").includes("if"),
+    "Les mots-clés courts du langage Python doivent être conservés dans l'expansion sémantique.");
   assert.ok(expansion.length > 0);
   assert.ok(expansion.some(item =>
     item.term === "synaptique" && item.relation === "parameter_of" && item.depth === 1
