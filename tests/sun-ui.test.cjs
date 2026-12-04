@@ -157,3 +157,17 @@ test("L’import local exige une revue explicite et ne met pas les fichiers dans
   assert.doesNotMatch(sw, /knowledge\/local-only/);
   assert.doesNotMatch(sw, /sunDocumentFiles|local-import-/);
 });
+
+
+test("Le moteur de raisonnement est chargé avant Sun Brain et disponible hors connexion", () => {
+  const html = read("index.html");
+  const reasoning = read("sun-reasoning.js");
+  assert.ok(html.indexOf('src="./sun-reasoning.js"') < html.indexOf('src="./sun-brain.js"'));
+  assert.ok(sw.includes("./sun-reasoning.js"));
+  assert.ok(brain.includes("reasoningEngine.tryAnswer(message)"));
+  assert.ok(reasoning.includes("version: '0.4.0'"));
+  const engine = require("../sun-reasoning.js");
+  const result = engine.selfTest();
+  assert.equal(result.failed, 0, JSON.stringify(result.failures));
+  assert.equal(result.passed, 46);
+});
