@@ -148,3 +148,20 @@ test("Le classificateur tolère une faute de frappe appuyée par les sous-mots",
   assert.ok(prediction.exactTokenCoverage < 1);
   assert.ok(prediction.evidenceCoverage >= 0.6);
 });
+
+
+test("Les notes explicites orientent la recherche sans devenir des sources documentaires", async () => {
+  const brain = loadBrain();
+  await brain.ready();
+  const saved = brain.rememberContext("Je développe des applications Python sur Android.", { category: "projet" });
+  assert.equal(saved.saved, true);
+
+  const result = brain.searchDocuments("Python Android");
+  assert.ok(result && result.memoryContext.length > 0);
+  assert.ok(result.memoryContext.some(item => item.id === saved.id));
+  assert.ok(result.best && result.best.section && result.best.section.path);
+  assert.equal(result.best.section.path.includes("memory"), false);
+
+  const recalled = await brain.reply("Rappelle-moi ce que je t'ai dit sur Python Android.", []);
+  assert.match(recalled, /applications Python sur Android/);
+});
