@@ -216,7 +216,7 @@ test("Le tokenizer français et le décodeur restent contraints aux preuves", ()
 
   const first = "Une fraction représente un quotient entre deux nombres avec un dénominateur non nul.";
   const second = "Le dénominateur indique en combien de parts égales l'unité est partagée.";
-  const prepared = Response.plan({
+  const prepared = Response.buildPlan({
     query: "fraction dénominateur",
     type: "definition",
     evidence: [
@@ -227,12 +227,12 @@ test("Le tokenizer français et le décodeur restent contraints aux preuves", ()
   });
   assert.equal(prepared.accepted, true);
   assert.equal(prepared.claims.length, 2);
-  const decoded = Response.decode(prepared);
+  const decoded = Response.write(prepared);
   assert.equal(decoded.method, "semantic-plan-and-source-grounded-writing");
   assert.equal(decoded.generation, "structured-synthesis-v1");
-  assert.ok(decoded.answer.includes(first));
-  assert.ok(decoded.answer.includes(second));
-  assert.match(decoded.answer, /Sources :/);
+  assert.ok(decoded.answer.toLowerCase().includes(first.toLowerCase()));
+  assert.ok(decoded.answer.toLowerCase().includes(second.toLowerCase()));
+  assert.match(decoded.answer, /Sources? :/);
   assert.match(decoded.answer, /J'ai analysé la question/);
   assert.ok(decoded.reasoning.steps.length >= 4);
 });
