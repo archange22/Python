@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const VERSION = "1.3.0";
+  const VERSION = "1.4.0";
   const STOP = new Set("a au aux avec ce ces cette dans de des du elle en et eux il je la le les leur lui ma mais me mes moi mon ne nos notre nous on ou par pas pour qu que quelle quelles quels qui sa sans se ses son sur ta te tes toi ton tu un une vos votre vous y est sont comme donc alors tres plus moins peut peux faire fais fait avoir etre comment pourquoi quoi".split(/\s+/));
   const WORDS = {
     apprends:"apprendre", apprend:"apprendre", appris:"apprendre", apprentissage:"apprendre",
@@ -286,6 +286,29 @@
     });
     return Array.from(terms);
   }
+  function relatedSemanticTerms(text,options) {
+    const opts=options||{},depth=Math.max(1,Math.min(2,Number(opts.depth)||1));
+    const analysis=analyze(text),direct=new Set(analysis.keywords),found=new Map();
+    analysis.concepts.forEach(source=>{
+      relatedConcepts(source.id,{depth,includeReverse:true}).forEach(link=>{
+        const node=BY_ID.get(link.id); if(!node)return;
+        node.aliases.concat(node.terms).forEach(alias=>{
+          tokenize(alias).forEach(token=>{
+            const term=lemma(token);
+            if(term.length<3||STOP.has(term)||direct.has(term))return;
+            const weight=link.depth===1?.16:.08;
+            const key=term;
+            const current=found.get(key);
+            if(!current||weight>current.weight)found.set(key,{
+              term,conceptId:link.id,relation:link.relation,
+              direction:link.direction,depth:link.depth,weight
+            });
+          });
+        });
+      });
+    });
+    return Array.from(found.values()).slice(0,32);
+  }
   function relatedConcepts(id,options) {
     const opts=options||{},depth=Math.max(1,Math.min(3,Number(opts.depth)||1));
     const includeReverse=opts.includeReverse!==false,seen=new Set([id]),queue=[{id,path:[],depth:0}],result=[];
@@ -326,7 +349,7 @@
     return results.sort((a,b)=>a.length-b.length).slice(0,3);
   }
   window.SunUnderstanding=Object.freeze({
-    version:VERSION,normalize,tokenize,lemma,analyze,decomposeQuestion,semanticTerms,relatedConcepts,relationPaths,
+    version:VERSION,normalize,tokenize,lemma,analyze,decomposeQuestion,semanticTerms,relatedSemanticTerms,relatedConcepts,relationPaths,
     concepts:NODES.map(node=>({id:node.id,label:node.label,subject:node.subject})),
     relations:EDGES.map(edge=>({from:edge[0],to:edge[1],type:edge[2],directed:true}))
   });
