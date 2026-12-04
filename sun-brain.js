@@ -4,6 +4,7 @@
   const memoryEngine = window.SunMemory ? window.SunMemory.create() : null;
   const evidenceEngine = window.SunEvidence || null;
   const responseEngine = window.SunResponse || null;
+  const reasoningEngine = window.SunReasoning || null;
   const paths = [
     "courses/ia/lesson-01.md", "courses/ia/lesson-02.md",
     "courses/ia/lesson-03.md", "courses/ia/lesson-04.md", "courses/ia/lesson-05.md", "courses/ia/lesson-06.md", "courses/ia/lesson-07.md", "courses/ia/lesson-08.md", "courses/ia/lesson-09.md", "courses/ia/lesson-10.md",
@@ -2021,6 +2022,16 @@
         case "smalltalk":
           if (/\b(quoi de neuf|tu fais quoi|on peut discuter|parlons|tu es disponible|ca dit quoi)\b/.test(text)) return "Je suis là pour discuter avec toi et retrouver des explications dans les cours. Qu’est-ce que tu aimerais raconter ou découvrir ?";
           break;
+      }
+    }
+    // Specialized deterministic reasoning runs before document retrieval.
+    // Unsupported questions continue through the existing context and evidence pipeline.
+    if (reasoningEngine && typeof reasoningEngine.tryAnswer === "function") {
+      try {
+        const reasoning = reasoningEngine.tryAnswer(message);
+        if (reasoning) return reasoningEngine.format(reasoning);
+      } catch (_) {
+        // A specialist failure must not interrupt the existing assistant pipeline.
       }
     }
     await ready;
