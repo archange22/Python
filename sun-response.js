@@ -5,15 +5,15 @@
   const MIN_SENTENCE_LENGTH = 18;
   const MAX_SENTENCE_LENGTH = 1200;
   const STOP_WORDS = new Set(
-    "a au aux avec ce ces cette dans de des du elle en et eux il ils je la le les leur lui ma mais me mes moi mon ne nos notre nous on ou par pas pour pourquoi quand que quel quelle quels quelles qui quoi sa sans se ses si son sous sur ta te tes toi ton toutes tout un une vos votre vous y".split(/\\s+/)
+    "a au aux avec ce ces cette dans de des du elle en et eux il ils je la le les leur lui ma mais me mes moi mon ne nos notre nous on ou par pas pour pourquoi quand que quel quelle quels quelles qui quoi sa sans se ses si son sous sur ta te tes toi ton toutes tout un une vos votre vous y".split(/\s+/)
   );
 
   function normalize(value) {
     return String(value || "").toLowerCase().normalize("NFD")
-      .replace(/[\\u0300-\\u036f]/g, "")
-      .replace(/[’‘\\x60´]/g, "'")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[’‘\x60´]/g, "'")
       .replace(/[^a-z0-9.,;:!?']+/g, " ")
-      .replace(/\\s+/g, " ").trim();
+      .replace(/\s+/g, " ").trim();
   }
 
   // French word tokenizer: accents are normalized and punctuation stays explicit.
@@ -41,7 +41,7 @@
       const path = String(item && item.section && item.section.path || item && item.provenance || "").trim();
       if (!sentence || sentence.length < MIN_SENTENCE_LENGTH ||
           sentence.length > MAX_SENTENCE_LENGTH || !path) return;
-      const key = sentence.toLowerCase().replace(/\\s+/g, " ");
+      const key = sentence.toLowerCase().replace(/\s+/g, " ");
       if (seen.has(key)) return;
       seen.add(key);
 
@@ -117,14 +117,14 @@
       const label = type === "definition" ? "Pour préciser :" :
         type === "procedure" ? "Autres indications :" :
         type === "comparison" ? "Autres éléments :" : "Pour compléter :";
-      parts.push(label + "\\n" + remaining.map(sentence => "- " + sentence).join("\\n"));
+      parts.push(label + "\n" + remaining.map(sentence => "- " + sentence).join("\n"));
     }
     parts.push((prepared.sourceCount === 1 ? "Source : " : "Sources : ") + prepared.sources.join(" ; "));
 
     return {
       version: VERSION,
       accepted: true,
-      answer: parts.join("\\n\\n"),
+      answer: parts.join("\n\n"),
       evidenceCount: selected.length,
       sources: prepared.sources,
       sourceCount: prepared.sourceCount,
