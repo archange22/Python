@@ -5,6 +5,10 @@
   const evidenceEngine = window.SunEvidence || null;
   const responseEngine = window.SunResponse || null;
   const reasoningEngine = window.SunReasoning || null;
+  const advancedLanguageEngine = window.SunLanguage || null;
+  const generatorEngine = window.SunGenerator ? window.SunGenerator.create() : null;
+  const learningEngine = window.SunLearning && generatorEngine
+    ? window.SunLearning.create(generatorEngine) : null;
   const paths = [
     "courses/ia/lesson-01.md", "courses/ia/lesson-02.md",
     "courses/ia/lesson-03.md", "courses/ia/lesson-04.md", "courses/ia/lesson-05.md", "courses/ia/lesson-06.md", "courses/ia/lesson-07.md", "courses/ia/lesson-08.md", "courses/ia/lesson-09.md", "courses/ia/lesson-10.md",
@@ -1819,7 +1823,11 @@
       if (example) chosen.push(example);
     }
 
-    const generated = responseEngine ? responseEngine.generate({ query, type, evidence: chosen, analysis: languageEngine ? languageEngine.analyze(query) : null }) : null;
+    const generated = responseEngine ? responseEngine.generate({
+      query, type, evidence: chosen,
+      analysis: languageEngine ? languageEngine.analyze(query) : null,
+      advancedAnalysis: advancedLanguageEngine ? advancedLanguageEngine.analyze(query) : null
+    }) : null;
     if (generated && !generated.accepted) return generated.answer;
     let answer = generated && generated.accepted
       ? generated.answer.split(/\n\nSources? : /)[0]
@@ -1911,7 +1919,13 @@
   function searchDocs(query) {
     const result = retrieveDocs(query);
     if (!result) {
-      return "Je n’ai pas trouvé de passage suffisamment fiable dans les cours pour répondre à cette question. Tu peux préciser le sujet ou poser une question plus ciblée. Je préfère signaler cette limite plutôt que d’inventer une réponse.";
+      const draft = generatorEngine ? generatorEngine.generate(query) : null;
+      if (draft && draft.accepted) {
+        return "Brouillon généré librement par mon petit réseau neuronal (sans source documentaire vérifiée) :\n\n" +
+          draft.text +
+          "\n\nLimite : cette génération reste expérimentale. Vérifie les faits importants avec une source fiable.";
+      }
+      return "Je n’ai pas trouvé de passage suffisamment fiable dans les cours et mon petit réseau neuronal n’a pas produit de texte assez cohérent. Tu peux préciser le sujet ou fournir un document. Je préfère signaler cette limite plutôt que d’inventer une réponse.";
     }
     const type = detectQuestionType(query);
     if (type === "explanation" &&
@@ -1936,6 +1950,8 @@
   }
   async function reply(message, history) {
     const text = norm(message);
+    const linguisticContext = advancedLanguageEngine
+      ? advancedLanguageEngine.analyze(message, history) : null;
     let givenName = extractName(message);
     const previousAssistant = Array.isArray(history)
       ? history.slice(0, -1).reverse().find(item => item && item.role === "assistant")
@@ -2011,7 +2027,7 @@
           if (/\b(au revoir|a bientot|a plus|bonne nuit|bonne journee|ciao|bye)\b/.test(text)) return "À bientôt ! Tes conversations restent enregistrées sur cet appareil.";
           break;
         case "identity":
-          if (/\b(qui es tu|tu es qui|tu es quoi|tu es une ia|intelligence artificielle|comment tu fonctionnes)\b/.test(text)) return "Je suis Sun IA. J’utilise un petit réseau neuronal local pour reconnaître quelques intentions, puis je recherche dans les cours de l’application. Je n’ai pas encore de grand modèle de langage : mes réponses restent limitées.";
+          if (/\b(qui es tu|tu es qui|tu es quoi|tu es une ia|intelligence artificielle|comment tu fonctionnes)\b/.test(text)) return "Je suis Sun IA. J’utilise un réseau neuronal local pour analyser certaines intentions et générer de courts brouillons, ainsi qu’un moteur documentaire pour vérifier les réponses disponibles. Mon générateur est un petit réseau MLP entraîné sur des exemples locaux : ce n’est pas un grand modèle de langage et ses réponses libres doivent être vérifiées.";
           break;
         case "help":
           if (/\b(que sais tu faire|tu peux faire quoi|comment peux tu m aider|capacites|comment utiliser sun ia)\b/.test(text)) {
@@ -2055,9 +2071,19 @@
     listContextMemories: () => memoryEngine ? memoryEngine.list() : [],
     rankEvidence: (query, items, options) => evidenceEngine ? evidenceEngine.rank(query, items, options) : { selected: items || [], rejected: [], diagnostics: null },
     generateFromEvidence: (query, type, evidence) => responseEngine ? responseEngine.generate({ query, type, evidence }) : null,
+    generateFreeText: (query, options) => generatorEngine ? generatorEngine.generate(query, options) : { accepted:false, reason:"generator-unavailable", text:"" },
+    learnFromExample: (question, answer, approved) => learningEngine
+      ? learningEngine.teach(question, answer, approved)
+      : { saved:false, reason:"learning-unavailable" },
+    trainGenerationModel: () => learningEngine ? learningEngine.train()
+      : generatorEngine ? generatorEngine.train([]) : { trained:false, reason:"generator-unavailable" },
+    learningStatus: () => learningEngine ? learningEngine.status()
+      : { available:false, reason:"learning-unavailable" },
+    generationStatus: () => generatorEngine ? generatorEngine.status()
+      : { available:false, reason:"generator-unavailable" },
     recognizeTopic,
     status,
-    analyzeQuestion: query => {
+    analyzeQuestion: (query, history) => {
       const topic = recognizeTopic(query);
       const prediction = classify(query);
       return {
@@ -2073,7 +2099,9 @@
         neuralRawConfidence: prediction.rawConfidence,
         neuralEvidenceCoverage: prediction.evidenceCoverage,
         neuralMargin: prediction.margin,
-        linguisticAnalysis: languageEngine ? languageEngine.analyze(query) : null
+        linguisticAnalysis: languageEngine ? languageEngine.analyze(query) : null,
+        advancedLinguisticAnalysis: advancedLanguageEngine
+          ? advancedLanguageEngine.analyze(query, history) : null
       };
     },
     modelInfo: {
@@ -2090,7 +2118,12 @@
       trainedLocally: true,
       responseGeneration: responseEngine ? "semantic-plan-and-source-grounded-writing" : "unavailable",
       responseTokenizer: responseEngine ? "french-word-and-punctuation-tokenizer" : "unavailable",
-      reasoningPlanner: responseEngine ? "question-decomposition-evidence-grouping-contradiction-check" : "unavailable"
+      reasoningPlanner: responseEngine ? "question-decomposition-evidence-grouping-contradiction-check" : "unavailable",
+      advancedLanguageAnalysis: advancedLanguageEngine ? advancedLanguageEngine.version : "unavailable",
+      generationArchitecture: generatorEngine ? "3-token-context-embedding-mlp" : "unavailable",
+      freeGeneration: generatorEngine ? "local-next-token-neural-draft" : "unavailable",
+      learningMode: learningEngine ? "human-approved-examples-with-replay-training" : "unavailable",
+      automaticConversationTraining: false
     }
   };
 })();
