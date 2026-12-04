@@ -1823,10 +1823,18 @@
       if (example) chosen.push(example);
     }
 
+    const baseAnalysis = languageEngine ? languageEngine.analyze(query) : null;
+    const advancedAnalysis = advancedLanguageEngine ? advancedLanguageEngine.analyze(query) : null;
+    if (baseAnalysis && languageEngine && typeof languageEngine.semanticTerms === "function") {
+      baseAnalysis.semanticTerms = languageEngine.semanticTerms(query);
+    }
+    if (advancedAnalysis && languageEngine && typeof languageEngine.semanticTerms === "function") {
+      advancedAnalysis.semanticTerms = languageEngine.semanticTerms(query);
+    }
     const generated = responseEngine ? responseEngine.generate({
       query, type, evidence: chosen,
-      analysis: languageEngine ? languageEngine.analyze(query) : null,
-      advancedAnalysis: advancedLanguageEngine ? advancedLanguageEngine.analyze(query) : null
+      analysis: baseAnalysis,
+      advancedAnalysis
     }) : null;
     if (generated && !generated.accepted) return generated.answer;
     let answer = generated && generated.accepted
