@@ -22,7 +22,7 @@ test("Le moteur linguistique est chargé avant Sun Brain et disponible hors conn
 });
 
 test("Les scripts JavaScript de Sun et de l'application sont syntaxiquement valides", () => {
-  for (const file of ["sun-memory.js", "sun-evidence.js", "sun-response.js", "sun-brain.js", "sun-ia.js", "app.js", "sw.js"]) {
+  for (const file of ["sun-language.js", "sun-memory.js", "sun-evidence.js", "sun-response.js", "sun-generator.js", "sun-learning.js", "sun-brain.js", "sun-ia.js", "app.js", "sw.js"]) {
     assert.doesNotThrow(() => new Function(read(file)), file + " doit être analysable");
   }
 });
