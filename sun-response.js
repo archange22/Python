@@ -60,7 +60,12 @@
       if (seen.has(key)) return;
       seen.add(key);
 
-      const sentenceTokens = new Set(queryTerms(sentence));
+      const shortSemanticTerms = new Set(
+        Array.isArray(semanticTerms) ? semanticTerms.filter(term => term.length <= 2) : []
+      );
+      const sentenceTokens = new Set(tokenize(sentence).filter(token =>
+        /^[a-z0-9]+$/.test(token) && (token.length > 2 || shortSemanticTerms.has(token))
+      ));
       const suppliedMatches = Array.isArray(item.matchedTokens) ? item.matchedTokens : [];
       const matched = terms.filter(term => sentenceTokens.has(term) || suppliedMatches.includes(term));
       const coverage = terms.length ? matched.length / terms.length : 0;
