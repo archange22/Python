@@ -17,6 +17,12 @@ const knowledgeCatalog = JSON.parse(read("knowledge/catalog.json"));
 test("Le moteur linguistique est chargé avant Sun Brain et disponible hors connexion", () => {
   const html = read("index.html");
   assert.ok(html.indexOf('src="./sun-understanding.js"') < html.indexOf('src="./sun-brain.js"'));
+  assert.ok(html.indexOf('src="./sun-language.js"') < html.indexOf('src="./sun-brain.js"'));
+  assert.ok(html.indexOf('src="./sun-generator.js"') < html.indexOf('src="./sun-brain.js"'));
+  assert.ok(html.indexOf('src="./sun-learning.js"') < html.indexOf('src="./sun-brain.js"'));
+  assert.ok(sw.includes("./sun-language.js"));
+  assert.ok(sw.includes("./sun-generator.js"));
+  assert.ok(sw.includes("./sun-learning.js"));
   assert.match(sw, /\.\/sun-understanding\.js/);
   assert.match(brain, /window\.SunUnderstanding/);
 });
