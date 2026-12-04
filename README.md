@@ -2,7 +2,7 @@
 
 Sun IA est une application web progressive (PWA) à identité solaire. Sa page principale contient un assistant local expérimental, les formations, une bibliothèque de cours et la Console Python 3.
 
-## Sun Brain — assistant documentaire local 0.0.6
+## Sun Brain — assistant documentaire local expérimental 0.1.0
 
 - Un réseau neuronal artificiel local à propagation avant, avec 24 neurones cachés, entraîné sur 224 formulations françaises réparties entre huit intentions de conversation et treize familles de sujets ; ses poids sont conservés localement après le premier entraînement.
 - Classification neuronale de huit intentions sociales et de treize familles de sujets : Python, IA, Discord, Web, documents/PDF, études, mathématiques, sciences, culture, langues, rédaction, dépannage et discussion générale.
@@ -162,3 +162,14 @@ Ces évolutions améliorent l'organisation du contexte et la construction de ré
 - Les notes mémorisées restent une troisième source de contexte faiblement pondérée et ne sont jamais comptées comme documents.
 
 **Limite :** cette recherche est hybride au sens BM25 + graphe de concepts et expansion lexicale pondérée. Elle n'utilise pas d'embeddings neuronaux denses ni de modèle vectoriel entraîné ; ses associations restent limitées aux relations explicitement codées dans le graphe.
+
+
+### SUN Brain 0.1.0 — tokenizer français et décodeur contraint aux sources
+
+- Un tokenizer français normalise les accents et conserve les signes de ponctuation comme unités distinctes.
+- Un planificateur trie les phrases documentaires selon la pertinence lexicale, la couverture de la question et le faible signal sémantique.
+- Le décodeur compose une réponse à partir des phrases retenues, retire les doublons, limite le nombre de passages par source et indique les fichiers utilisés.
+- Les réponses sans preuve documentaire admissible restent explicitement refusées.
+- Le chemin de réponse de Sun utilise ce moteur de composition contrôlée ; la méthode est exposée sous le nom `evidence-constrained-extractive-decoder`.
+
+**Limite fondamentale :** la 0.1.0 n'est pas un modèle de langage neuronal génératif. Le tokenizer et le planificateur organisent des mots et des passages existants ; le décodeur extrait et assemble des phrases avec des gabarits. Il n'apprend pas à prédire le prochain token et ne rédige pas librement des connaissances nouvelles. Un véritable petit Transformer propriétaire nécessiterait un corpus d'entraînement de qualité, un tokenizer sous-mots dédié, une boucle d'entraînement reproductible, des ressources de calcul, des checkpoints et une évaluation indépendante de la génération. Ce travail reste une phase distincte et nettement plus lourde.
