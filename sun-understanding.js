@@ -170,7 +170,7 @@
     EDGES.forEach(([from,to,type])=>{
       if(ids.has(from)&&ids.has(to))found.push({from,to,type,source:"concept_graph",confidence:.88});
     });
-    const clauses=s.split(/[,;.!?]+|\\bmais\\b|\\bpuis\\b|\\bensuite\\b/i).filter(Boolean);
+    const clauses=s.split(/[,;.!?]+|\bmais\b|\bpuis\b|\bensuite\b/i).filter(Boolean);
     clauses.forEach(clause=>{
       const positions=conceptPositions(clause,concepts),unique=[];
       positions.forEach(item=>{if(!unique.some(other=>other.id===item.id))unique.push(item);});
