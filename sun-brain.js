@@ -2007,7 +2007,7 @@
       };
     },
     modelInfo: {
-      version: "0.0.9",
+      version: "0.1.0",
       type: "local-feedforward-neural-message-and-topic-classifier",
       confidenceMethod: "temperature-scaled-softmax-with-token-evidence-and-margin-guard",
       confidenceTemperature: CLASSIFIER_TEMPERATURE,
@@ -2017,7 +2017,9 @@
       trainingExamples: samples.length,
       inputFeatures: vocab.length,
       epochs: 280,
-      trainedLocally: true
+      trainedLocally: true,
+      responseGeneration: responseEngine ? "evidence-constrained-extractive-template" : "unavailable",
+      responseTokenizer: responseEngine ? "french-word-and-punctuation-tokenizer" : "unavailable"
     }
   };
 })();
