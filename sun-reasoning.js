@@ -356,7 +356,13 @@
   /* ====================================================================
    * 4. Équations (degré 1 et 2) avec vérification par substitution
    * ==================================================================== */
-  const pTrim = (p) => { while (p.length > 1 && Math.abs(p[p.length - 1]) < EPS) p.pop(); return p; };
+  // Normalisation relative : les équations à très petits coefficients ne sont pas effacées.
+  const pTrim = (p) => {
+    const scale = Math.max(Number.MIN_VALUE, ...p.map((x) => Math.abs(x)));
+    const tolerance = scale * 1e-12;
+    while (p.length > 1 && Math.abs(p[p.length - 1]) <= tolerance) p.pop();
+    return p;
+  };
   const pAdd = (a, b) => { const r = []; for (let i = 0; i < Math.max(a.length, b.length); i++) r.push((a[i] || 0) + (b[i] || 0)); return r; };
   const pSub = (a, b) => pAdd(a, b.map((x) => -x));
   const pMul = (a, b) => { const r = new Array(a.length + b.length - 1).fill(0); a.forEach((x, i) => b.forEach((y, j) => { r[i + j] += x * y; })); return r; };
@@ -414,8 +420,8 @@
   }
 
   function extractEquation(s) {
-    let t = s.replace(/(\d)\s*([xtnzk])\b/g, '$1*$2');
-    const re = /\d+(?:\.\d+)?|\b[xtnzk]\b|[()+\-*/^=]/g;
+    let t = s.replace(/(\d)\s*([xytnzk])\b/g, '$1*$2');
+    const re = /\d+(?:\.\d+)?|\b[xytnzk]\b|[()+\-*/^=]/g;
     const runs = []; let cur = null, prevEnd = -1, m;
     while ((m = re.exec(t))) {
       const gap = prevEnd < 0 ? '' : t.slice(prevEnd, m.index);
@@ -424,7 +430,7 @@
     }
     for (const r of runs) {
       if (r.filter((x) => x === '=').length !== 1) continue;
-      const vars = [...new Set(r.filter((x) => /^[xtnzk]$/.test(x)))];
+      const vars = [...new Set(r.filter((x) => /^[xytnzk]$/.test(x)))];
       if (vars.length !== 1) continue;
       const i = r.indexOf('=');
       if (i === 0 || i === r.length - 1) continue;
@@ -435,9 +441,9 @@
 
   function coefText(a, b, c, v) {
     const parts = [];
-    if (Math.abs(a) > EPS) parts.push((a === 1 ? '' : a === -1 ? '−' : fmt(a) + ' ') + v + '²');
-    if (Math.abs(b) > EPS) parts.push((parts.length ? (b < 0 ? '− ' : '+ ') : (b < 0 ? '−' : '')) + (Math.abs(b) === 1 ? '' : fmt(Math.abs(b)) + ' ') + v);
-    if (Math.abs(c) > EPS || !parts.length) parts.push((parts.length ? (c < 0 ? '− ' : '+ ') : (c < 0 ? '−' : '')) + fmt(Math.abs(c)));
+    if (a !== 0) parts.push((a === 1 ? '' : a === -1 ? '−' : fmt(a) + ' ') + v + '²');
+    if (b !== 0) parts.push((parts.length ? (b < 0 ? '− ' : '+ ') : (b < 0 ? '−' : '')) + (Math.abs(b) === 1 ? '' : fmt(Math.abs(b)) + ' ') + v);
+    if (c !== 0 || !parts.length) parts.push((parts.length ? (c < 0 ? '− ' : '+ ') : (c < 0 ? '−' : '')) + fmt(Math.abs(c)));
     return parts.join(' ').replace(/ {2,}/g, ' ');
   }
 
@@ -447,7 +453,7 @@
     const steps = ['On ramène tout dans un seul membre : ' + coefText(P[2] || 0, P[1] || 0, P[0] || 0, v).replace(/²/g, deg >= 2 ? '²' : '²') + ' = 0'];
     const sums = (x) => Math.abs(pEval(L, x) - pEval(R, x)) <= 1e-9 * (1 + Math.abs(pEval(L, x)) + Math.abs(pEval(R, x)));
     if (deg === 0) {
-      if (Math.abs(P[0]) < EPS) return ok('équation', 'Tous les réels sont solutions (identité).', steps, true, { check: 'les deux membres sont identiques' });
+      if (P[0] === 0) return ok('équation', 'Tous les réels sont solutions (identité).', steps, true, { check: 'les deux membres sont identiques' });
       return ok('équation', 'Cette équation n’a aucune solution.', steps, true, { check: 'on obtient ' + fmt(P[0]) + ' = 0, ce qui est faux' });
     }
     if (deg === 1) {
@@ -459,15 +465,16 @@
     }
     if (deg === 2) {
       const a = P[2], b = P[1], c = P[0], D = b * b - 4 * a * c;
+      const dTolerance = Number.EPSILON * 64 * Math.max(Number.MIN_VALUE, Math.abs(b * b), Math.abs(4 * a * c));
       steps.push('Δ = b² − 4ac = ' + par(b) + '² − 4 × ' + par(a) + ' × ' + par(c) + ' = ' + fmt(D));
-      if (D < -EPS) {
+      if (D < -dTolerance) {
         const re = -b / (2 * a), im = Math.sqrt(-D) / (2 * Math.abs(a));
         return ok('équation', 'Δ < 0 : aucune solution réelle (solutions complexes : ' + fmt(re) + ' ± ' + fmt(im) + ' i).', steps, true,
           { check: 'le discriminant est négatif' });
       }
       const sq = Math.sqrt(Math.max(D, 0));
       const x1 = (-b - sq) / (2 * a), x2 = (-b + sq) / (2 * a);
-      if (D <= EPS) {
+      if (Math.abs(D) <= dTolerance) {
         steps.push('Δ = 0 : une solution double, ' + v + ' = −b ÷ 2a = ' + fracStr(x1));
         return ok('équation', v + ' = ' + fracStr(x1), steps, sums(x1), { value: [x1], check: 'substitution dans l’équation' });
       }
@@ -959,7 +966,7 @@
       () => (/table de v[ée]rit[ée]/.test(s) ? solveTruthTable(s) : null),
       () => (/tous les|toutes les|aucun|aucune|chaque/.test(s) && /donc|conclu|d[ée]duire|d[ée]duit|\?/.test(s) ? solveSyllogism(raw) : null),
       () => solveChemistry(raw, s),
-      () => { const eq = extractEquation(s); return eq && /\d|[xtnzk]/.test(s) && !/\bdonc\b/.test(s) ? solveEquation(eq) : null; },
+      () => { const eq = extractEquation(s); return eq && /\d|[xytnzk]/.test(s) && !/\bdonc\b/.test(s) ? solveEquation(eq) : null; },
       () => solveUnits(s),
       () => solvePercent(s),
       () => solvePhysics(s),
@@ -1052,7 +1059,9 @@
       ['50 km/h en m/s', (r) => close(r.value, 50 / 3.6) && r.verified],
       ['masse molaire de H0O', (r) => r === null],
       ['Équilibre H2 + O2 -> H2O', (r) => r.kind === 'chimie' && r.verified]
-
+,
+      ['résous 0.0000000001x = 1', (r) => r.kind === 'équation' && close(r.value, 1e10) && r.verified],
+      ['résous 3y + 6 = 0', (r) => r.kind === 'équation' && close(r.value, -2) && r.verified]
     ];
     const failures = []; let passed = 0;
     for (const [q, check] of T) {
