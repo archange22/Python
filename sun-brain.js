@@ -1762,18 +1762,15 @@
 
     // Add one genuine example from the selected course when an explanation asks for a concept,
     // even when the example sentence does not repeat the exact query terms.
-    if (type === "explanation" && chosen.length < maxItems && first) {
-      const exampleSentence = answerSentences(first.section).find(sentence =>
-        /\b(exemple|par exemple)\b/i.test(sentence) &&
-        !/^(?:avant|quelle valeur|reponds|essaie|complete|objectif)/i.test(norm(sentence)) &&
-        !chosen.some(item => norm(item.sentence) === norm(sentence))
+    if (type === "explanation" && chosen.length < maxItems) {
+      const subjectPrefix = result.best && result.best.section.path.split("/").slice(0, 2).join("/") + "/";
+      const example = evidence.find(item =>
+        /\b(examples?|par exemple)\b/i.test(item.sentence) &&
+        !/^(?:avant|quelle valeur|reponds|essaie|complete|objectif)/i.test(norm(item.sentence)) &&
+        (!subjectPrefix || item.section.path.startsWith(subjectPrefix)) &&
+        !chosen.some(existing => norm(existing.sentence) === norm(item.sentence))
       );
-      if (exampleSentence) {
-        chosen.push({
-          sentence: exampleSentence, section: first.section,
-          score: first.score * 0.72, matched: first.matched || []
-        });
-      }
+      if (example) chosen.push(example);
     }
 
     if (type === "explanation" && chosen.length < maxItems && first) {
