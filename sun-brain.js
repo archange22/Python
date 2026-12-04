@@ -2007,7 +2007,7 @@
       };
     },
     modelInfo: {
-      version: "0.0.8",
+      version: "0.0.9",
       type: "local-feedforward-neural-message-and-topic-classifier",
       confidenceMethod: "temperature-scaled-softmax-with-token-evidence-and-margin-guard",
       confidenceTemperature: CLASSIFIER_TEMPERATURE,
