@@ -1068,6 +1068,7 @@
     )));
     if (base.length > 1 && base.includes("ia")) base = base.filter(token => token !== "ia");
     const weighted = new Map();
+    const semanticExpansion = [];
     base.forEach(token => {
       weighted.set(token, Math.max(weighted.get(token) || 0, 1));
       (QUERY_SYNONYMS[token] || []).forEach(synonym => {
@@ -1082,8 +1083,21 @@
           weighted.set(key, Math.max(weighted.get(key) || 0, 0.32));
         }
       });
+      if (typeof languageEngine.relatedSemanticTerms === "function") {
+        languageEngine.relatedSemanticTerms(query, { depth: 1 }).forEach(item => {
+          const key = canonicalToken(item.term);
+          if (key.length > 2 && !STOP_QUERY_WORDS.has(key) && !base.includes(key)) {
+            const weight = Math.max(0.08, Math.min(0.18, Number(item.weight) || 0.14));
+            weighted.set(key, Math.max(weighted.get(key) || 0, weight));
+            semanticExpansion.push({
+              term: key, conceptId: item.conceptId, relation: item.relation,
+              direction: item.direction, weight
+            });
+          }
+        });
+      }
     }
-    return { base, weighted };
+    return { base, weighted, semanticExpansion };
   }
 
   function tokenizeField(value) {
