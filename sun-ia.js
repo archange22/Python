@@ -307,7 +307,7 @@
       '<div class="sun-welcome-stats" aria-label="Fonctionnement de Sun">' +
         '<div><strong id="sunWelcomeDocumentCount">…</strong><span>documents indexés</span></div>' +
         '<div><strong>13 sujets</strong><span>Techniques, scolaires et culturels</span></div>' +
-        '<div><strong>Local</strong><span>sources documentaires citées</span></div>' +
+        '<div><strong>Réseau MLP</strong><span>génération locale expérimentale</span></div>' +
       '</div>' +
       '<div class="sun-suggestions">' +
         '<button type="button" data-sun-action="suggest" data-sun-prompt="Explique-moi les fonctions Python avec un exemple."><span aria-hidden="true">⌘</span> Exemple Python <span>↗</span></button>' +
@@ -317,7 +317,7 @@
         '<button type="button" data-sun-action="suggest" data-sun-prompt="Comment ouvrir un PDF, extraire son texte et organiser ses chapitres ?"><span aria-hidden="true">▤</span> Documents et PDF <span>↗</span></button>' +
         '<a href="#bibliotheque"><span aria-hidden="true">▤</span> Parcourir les cours et PDF <span>↗</span></a>' +
       '</div>' +
-      '<div class="sun-demo-warning"><span aria-hidden="true">ⓘ</span><span><strong>Comment Sun répond.</strong> Le réseau neuronal classe les intentions et propose un domaine. Le moteur documentaire vérifie ensuite les passages disponibles et cite les fichiers utilisés. Sun ne dispose pas d’un grand modèle de langage : il ne doit pas inventer une réponse lorsque les documents sont insuffisants.</span></div>' +
+      '<div class="sun-demo-warning"><span aria-hidden="true">ⓘ</span><span><strong>Comment Sun répond.</strong> L’analyse linguistique repère l’intention, les contraintes et les références au contexte. Les réponses issues des cours restent prioritaires et sont sourcées. En l’absence de preuve, un petit réseau MLP local peut produire un brouillon libre : ce texte n’est pas vérifié et ne possède pas la fiabilité d’un grand modèle de langage.</span></div>' +
     '</section>';
   }
 
