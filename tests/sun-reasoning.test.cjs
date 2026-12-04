@@ -157,3 +157,40 @@ test("Le lexique français reconnaît plusieurs formes conjuguées et leurs lemm
     assert.ok(analysis.keywords.includes(lemma), "Mot-clé absent : " + lemma);
   }
 });
+
+
+test("Le moteur sémantique respecte les négations dans les relations", () => {
+  const Understanding = loadModule("sun-understanding.js", "SunUnderstanding");
+  const negative = Understanding.analyze("Python n'utilise pas Discord.");
+  assert.equal(negative.hasNegation, true);
+  assert.ok(negative.relations.some(edge =>
+    edge.source === "text_pattern" && edge.from === "python" &&
+    edge.to === "discord" && edge.type === "uses" && edge.polarity === "negative"
+  ));
+  assert.equal(negative.relations.some(edge =>
+    edge.source === "text_pattern" && edge.from === "python" &&
+    edge.to === "discord" && edge.type === "uses" && edge.polarity === "positive"
+  ), false);
+});
+
+test("Le moteur signale deux propositions contradictoires sur la même relation", () => {
+  const Understanding = loadModule("sun-understanding.js", "SunUnderstanding");
+  const analysis = Understanding.analyze(
+    "Python est un langage de programmation mais Python n'est pas un langage de programmation."
+  );
+  assert.equal(analysis.hasContradiction, true);
+  assert.ok(analysis.contradictions.some(item =>
+    item.from === "python" && item.to === "programming" && item.type === "is_a"
+  ));
+});
+
+test("Le moteur décompose une demande en plusieurs opérations", () => {
+  const Understanding = loadModule("sun-understanding.js", "SunUnderstanding");
+  const result = Understanding.decomposeQuestion(
+    "Explique Python puis compare avec JavaScript."
+  );
+  assert.equal(result.isMultiPart, true);
+  assert.equal(result.count, 2);
+  assert.ok(result.parts[0].concepts.includes("python"));
+  assert.ok(result.parts[1].concepts.includes("javascript"));
+});
