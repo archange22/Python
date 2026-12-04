@@ -83,6 +83,7 @@
     const query = String(data.query || "");
     const type = data.type || "explanation";
     const analysis = data.analysis || null;
+    const advancedAnalysis = data.advancedAnalysis || analysis;
     const terms = queryTerms(query);
     const questions = splitQuestions(query, analysis);
     const candidates = prepareClaims(query, data.evidence);
@@ -136,8 +137,8 @@
     const concepts = analysis && Array.isArray(analysis.concepts)
       ? analysis.concepts.slice(0, 5).map(item => item.label || item.id).filter(Boolean)
       : [];
-    const requestedFormat = analysis && analysis.requestedFormat || null;
-    const linguisticIntent = analysis && analysis.intent || null;
+    const requestedFormat = advancedAnalysis && advancedAnalysis.requestedFormat || null;
+    const linguisticIntent = advancedAnalysis && advancedAnalysis.intent || null;
     const contradictions = analysis && Array.isArray(analysis.contradictions)
       ? analysis.contradictions.slice(0, 5) : [];
     const unanswered = groups.filter(item => !item.covered).map(item => item.question);
