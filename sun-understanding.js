@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const VERSION = "1.4.0";
+  const VERSION = "1.5.0";
   const STOP = new Set("a au aux avec ce ces cette dans de des du elle en et eux il je la le les leur lui ma mais me mes moi mon ne nos notre nous on ou par pas pour qu que quelle quelles quels qui sa sans se ses son sur ta te tes toi ton tu un une vos votre vous y est sont comme donc alors tres plus moins peut peux faire fais fait avoir etre comment pourquoi quoi".split(/\s+/));
   const WORDS = {
     apprends:"apprendre", apprend:"apprendre", appris:"apprendre", apprentissage:"apprendre",
