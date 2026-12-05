@@ -721,7 +721,7 @@ test("L’import local applique une limite de taille avant de lire le fichier", 
 test("Le moteur linguistique normalise les formulations françaises et les variantes courantes", () => {
   const analysis = brain.analyzeQuestion("Explique-moi les réseaux de neurones, s'il te plaît.");
   assert.ok(analysis.linguisticAnalysis);
-  assert.equal(analysis.linguisticAnalysis.version, "1.4.0");
+  assert.equal(analysis.linguisticAnalysis.version, "1.5.0");
   assert.ok(analysis.linguisticAnalysis.normalized.includes("reseaux de neurones"));
   assert.ok(analysis.linguisticAnalysis.conceptIds.includes("neural-network"));
   const definition = brain.analyzeQuestion("c est quoi une condition en python");
