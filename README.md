@@ -214,3 +214,12 @@ Le corpus original est volontairement un **socle de départ**, pas un grand corp
 L'évaluation mesure la perte et la perplexité sur un jeu de test séparé, puis génère dix brouillons à partir de questions inédites. La perplexité mesure la prédiction des tokens, pas la véracité ni la pertinence sémantique. Le score automatique ne remplace donc pas une notation humaine. **Le RNN reste désactivé comme source de réponses de production** tant que ses sorties inédites n'ont pas été évaluées humainement ; SUN conserve le générateur précédent comme solution de repli et continue de privilégier les passages documentaires sourcés.
 
 API de diagnostic exposées par SunBrain : autoregressiveGenerationStatus() et evaluateAutoregressiveGeneration(). L'entraînement manuel passe par trainGenerationModel(). Le nouveau modèle n'utilise aucun LLM préentraîné, aucune API payante et ne transforme pas encore SUN en assistant généraliste de niveau ChatGPT.
+
+
+## SUN V1 — Transformer principal
+
+Le moteur de génération actif est désormais le Transformer causal ONNX de SUN V1. L'ancien générateur MLP et l'ancien RNN autorégressif ne sont plus instanciés et ne servent plus de solution de repli. Le module de raisonnement mathématique et le RAG restent disponibles comme outils connectés au Transformer.
+
+**État : intégration logicielle en attente des poids entraînés.** Le dépôt ne contient pas encore de checkpoint ni de fichier ONNX entraîné. Le notebook et le code source de formation sont fournis dans le paquet SUN V1 séparé ; il faut exécuter l'entraînement, l'évaluation, l'export et les essais Android avant que l'assistant puisse répondre aux questions générales. En attendant, les calculs pris en charge restent disponibles et les autres demandes affichent clairement que le Transformer manque. Aucune réponse n'est générée par l'ancien MLP/RNN.
+
+Le runtime web est chargé par `sun-v1-loader.js` depuis `sun-v1-runtime.js.gz`. Les fichiers de modèle attendus sont décrits dans `sun-v1/model/README.md`.

@@ -9,11 +9,10 @@
   const deliberationEngine = window.SunDeliberation || null;
   const advancedLanguageEngine = window.SunLanguage || null;
   const phraseCorpusEngine = window.SunLanguageCorpus || null;
-  const generatorEngine = window.SunGenerator ? window.SunGenerator.create() : null;
-  const autoregressiveEngine = window.SunAutoregressive
-    ? window.SunAutoregressive.create({ corpusProvider: collectGenerationCorpus }) : null;
-  const learningEngine = window.SunLearning && generatorEngine
-    ? window.SunLearning.create(generatorEngine, { corpusProvider: collectGenerationCorpus }) : null;
+  // Génération historique désactivée : le Transformer V1 est le seul générateur autorisé.
+  const generatorEngine = null;
+  const autoregressiveEngine = null;
+  const learningEngine = null;
   const paths = [
     "courses/ia/lesson-01.md", "courses/ia/lesson-02.md",
     "courses/ia/lesson-03.md", "courses/ia/lesson-04.md", "courses/ia/lesson-05.md", "courses/ia/lesson-06.md", "courses/ia/lesson-07.md", "courses/ia/lesson-08.md", "courses/ia/lesson-09.md", "courses/ia/lesson-10.md",
@@ -2090,6 +2089,44 @@
     return m[1].charAt(0).toUpperCase() + m[1].slice(1);
   }
   async function reply(message, history) {
+    if (window.SunV1RuntimeReady) {
+      const runtimeLoaded = await window.SunV1RuntimeReady;
+      if (!runtimeLoaded) {
+        return "Le moteur Transformer SUN n'a pas pu être chargé : " +
+          String(window.SunV1RuntimeError || "runtime indisponible") +
+          ". Aucun ancien MLP/RNN ne sera utilisé.";
+      }
+    }
+    // Les calculs exacts restent un outil spécialisé, pas un générateur de secours.
+    if (reasoningEngine && reasoningEngine.tryAnswer) {
+      const solved = reasoningEngine.tryAnswer(message);
+      if (solved) return reasoningEngine.format(solved);
+    }
+    if (!window.SunV1Bridge) {
+      return "Le moteur Transformer SUN V1 est indisponible. Aucun ancien MLP/RNN ne sera utilisé.";
+    }
+    const transformer = window.SunV1Bridge.status();
+    if (!transformer.ready) {
+      try {
+        await window.SunV1Bridge.initialize({ threads: 1 });
+      } catch (error) {
+        return "Le Transformer SUN n'est pas encore opérationnel. Entraîne le modèle dans Colab, " +
+          "puis installe les fichiers ONNX dans sun-v1/model/. Détail : " +
+          String(error && error.message || error) +
+          ". L'ancien MLP/RNN reste désactivé.";
+      }
+    }
+    const safeHistory = Array.isArray(history)
+      ? history.slice(0, -1).slice(-8).filter(item => item && (item.role === "user" || item.role === "assistant"))
+          .map(item => ({ role: item.role, content: String(item.content || "") }))
+      : [];
+    const result = await window.SunV1Bridge.answer(message, { history: safeHistory });
+    const sourceLines = Array.isArray(result.sources) && result.sources.length
+      ? "\n\nSources :\n" + result.sources.map(source =>
+          "[" + source.n + "] " + String(source.title || "Document") + " — " + String(source.source || "")
+        ).join("\n")
+      : "";
+    return String(result.text || "Le Transformer n'a pas produit de réponse.") + sourceLines;
     const text = norm(message);
     const linguisticContext = advancedLanguageEngine
       ? advancedLanguageEngine.analyze(message, history) : null;
@@ -2213,6 +2250,15 @@
     return searchDocs(contextualQuery);
   }
   window.SunBrain = {
+    initializeTransformer: options => window.SunV1Bridge
+      ? window.SunV1Bridge.initialize(options)
+      : Promise.reject(new Error("SUN V1 runtime indisponible")),
+    answerWithTransformer: (question, options) => window.SunV1Bridge
+      ? window.SunV1Bridge.answer(question, options)
+      : Promise.reject(new Error("SUN V1 runtime indisponible")),
+    transformerStatus: () => window.SunV1Bridge
+      ? window.SunV1Bridge.status()
+      : { ready: false, error: window.SunV1RuntimeError || "runtime-unavailable" },
     ready: () => ready,
     stageLocalTextFiles,
     addLocalDocuments,
