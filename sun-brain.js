@@ -1995,7 +1995,7 @@
         const words = sentence.split(/\s+/).filter(Boolean);
         if (sentence.length < 35 || sentence.length > 260 || words.length < 7 ||
             words.length > 42 || /^(?:source|sources|exemple|code)\s*:/i.test(sentence) ||
-            (sentence.match(/\\d/g) || []).length > sentence.length * 0.35) return;
+            (sentence.match(/\d/g) || []).length > sentence.length * 0.35) return;
         const key = norm(sentence);
         if (!key || seen.has(key)) return;
         seen.add(key);
