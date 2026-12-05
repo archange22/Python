@@ -2144,6 +2144,16 @@
         : "Je n’ai pas trouvé de note correspondant à cette demande.";
     }
 
+    // Analyse les exemples de code avec un interpréteur statique limité et sans eval().
+    if (codeEngine && typeof codeEngine.tryAnswer === "function") {
+      try {
+        const codeAnswer = codeEngine.tryAnswer(message);
+        if (codeAnswer) return codeEngine.format(codeAnswer);
+      } catch (_) {
+        // Une erreur de l'analyseur de code ne doit pas interrompre SUN.
+      }
+    }
+
     const greeting = /\b(bonjour|salut|yo|coucou|hello|hey|bonsoir|wesh|cc)\b/.test(text);
     const how = /\b(ca va|comment vas tu|comment tu vas|tu vas bien|comment allez vous)\b/.test(text);
     const asksName = /\b(ton nom|ton prenom|tu t appelles|tu appelles comment|comment dois je t appeler|comment t appelles tu)\b/.test(text);
@@ -2179,15 +2189,6 @@
         case "smalltalk":
           if (/\b(quoi de neuf|tu fais quoi|on peut discuter|parlons|tu es disponible|ca dit quoi)\b/.test(text)) return "Je suis là pour discuter avec toi et retrouver des explications dans les cours. Qu’est-ce que tu aimerais raconter ou découvrir ?";
           break;
-      }
-    }
-    // Analyse les exemples de code avec un interpréteur statique limité et sans eval().
-    if (codeEngine && typeof codeEngine.tryAnswer === "function") {
-      try {
-        const codeAnswer = codeEngine.tryAnswer(message);
-        if (codeAnswer) return codeEngine.format(codeAnswer);
-      } catch (_) {
-        // Une erreur de l'analyseur de code ne doit pas interrompre SUN.
       }
     }
     // Specialized deterministic reasoning runs before document retrieval.
