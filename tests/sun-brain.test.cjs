@@ -159,6 +159,7 @@ function createBrain() {
   const evidenceSource = fs.readFileSync(path.join(ROOT, "sun-evidence.js"), "utf8");
   const responseSource = fs.readFileSync(path.join(ROOT, "sun-response.js"), "utf8");
   const reasoningSource = fs.readFileSync(path.join(ROOT, "sun-reasoning.js"), "utf8");
+  const phraseCorpusSource = fs.readFileSync(path.join(ROOT, "sun-language-corpus.js"), "utf8");
   const window = { localStorage };
   const sandbox = { window, self: window, localStorage, fetch: localFetch, URL, TextDecoder };
   vm.runInNewContext(understandingSource, sandbox, {
@@ -172,6 +173,7 @@ function createBrain() {
   vm.runInNewContext(evidenceSource, sandbox, { filename: "sun-evidence.js", timeout: 10000 });
   vm.runInNewContext(responseSource, sandbox, { filename: "sun-response.js", timeout: 10000 });
   vm.runInNewContext(reasoningSource, sandbox, { filename: "sun-reasoning.js", timeout: 10000 });
+  vm.runInNewContext(phraseCorpusSource, sandbox, { filename: "sun-language-corpus.js", timeout: 10000 });
   vm.runInNewContext(source, sandbox, {
     filename: "sun-brain.js",
     timeout: 10000
@@ -895,4 +897,20 @@ test("SUN utilise le moteur de raisonnement pour les calculs et conserve le repl
   assert.match(calculation, /Vérification/);
   const documentary = await brain.reply("c est quoi une condition en python");
   assert.match(documentary, /condition/i);
+});
+
+
+test("SUN expose le corpus de formulations dans ses diagnostics et sa recherche", () => {
+  const status = brain.status();
+  assert.ok(status.phraseCorpus);
+  assert.ok(status.phraseCorpus.phrases >= 10000);
+  assert.equal(status.phraseCorpus.unique, status.phraseCorpus.phrases);
+
+  const analysis = brain.analyzeQuestion("C'est quoi une fonction Python ?");
+  assert.equal(analysis.phraseCorpusMatch.label, "topic_python");
+  assert.equal(analysis.phraseCorpusMatch.accepted, true);
+
+  const result = brain.searchDocuments("Comment utiliser les boucles while en Python ?");
+  assert.ok(result && result.best);
+  assert.equal(result.best.section.path, "courses/python/lesson-06.md");
 });
