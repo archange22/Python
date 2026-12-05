@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - "sun-brain.js"
+      - "sun-v1-loader.js"
+      - "sun-v1-runtime.js.gz"
+      - "sun-v1-bridge.js"
+      - "sun-v1/**"
+      - "tests/sun-transformer-integration.test.cjs"
       - "sun-understanding.js"
       - "sun-language.js"
       - "sun-generator.js"
@@ -108,4 +113,4 @@ jobs:
           node --check sun-ia.js
           node --check app.js
       - name: Run Sun Brain and interface regression tests
-        run: node --test tests/sun-brain.test.cjs tests/sun-ui.test.cjs tests/sun-reasoning.test.cjs tests/sun-classifier-evaluation.test.cjs tests/sun-generation.test.cjs tests/sun-autoregressive.test.cjs
+        run: node --test tests/sun-transformer-integration.test.cjs tests/sun-ui.test.cjs tests/sun-reasoning.test.cjs tests/sun-classifier-evaluation.test.cjs tests/sun-autoregressive.test.cjs
