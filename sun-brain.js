@@ -1979,9 +1979,42 @@
       "\n\nSource : courses/ia/lesson-06.md";
   }
 
+  function collectGenerationCorpus() {
+    const output = [];
+    const seen = new Set();
+    sections.forEach(section => {
+      const body = String(section && section.body || "")
+        .replace(/```[\\s\\S]*?```/g, " ")
+        .replace(/`[^`]*`/g, " ")
+        .replace(/^#{1,6}\\s.*$/gm, " ")
+        .replace(/^\\s*[-*]\\s*/gm, " ")
+        .replace(/\\s+/g, " ");
+      const sentences = body.match(/[^.!?]+[.!?]?/g) || [];
+      sentences.forEach(value => {
+        const sentence = value.trim();
+        const words = sentence.split(/\\s+/).filter(Boolean);
+        if (sentence.length < 35 || sentence.length > 260 || words.length < 7 ||
+            words.length > 42 || /^(?:source|sources|exemple|code)\\s*:/i.test(sentence) ||
+            (sentence.match(/\\d/g) || []).length > sentence.length * 0.35) return;
+        const key = norm(sentence);
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        output.push(sentence);
+      });
+    });
+    return output.slice(0, 120);
+  }
+
   function searchDocs(query) {
     const result = retrieveDocs(query);
     if (!result) {
+      if (generatorEngine) {
+        generatorEngine.train([], {
+          corpus: collectGenerationCorpus(),
+          epochs: 6,
+          learningRate: 0.012
+        });
+      }
       if (learningEngine) learningEngine.prepare();
       const draft = generatorEngine ? generatorEngine.generate(query) : null;
       if (draft && draft.accepted) {
