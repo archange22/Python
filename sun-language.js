@@ -1,6 +1,6 @@
 (function (root) {
   "use strict";
-  const VERSION = "1.0.0";
+  const VERSION = "1.1.0";
   const BASE = root.SunUnderstanding || null;
   const COMMON = new Set(("a au aux avec ce ces cette dans de des du elle elles en et eux il ils je la le les leur lui ma mais me mes moi mon ne nos notre nous on ou par pas pour pourquoi quand que quel quelle quels quelles qui quoi sa sans se ses si son sous sur ta te tes toi ton toutes tout un une vos votre vous y est sont").split(/\s+/));
   const SHORTCUTS = [
