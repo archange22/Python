@@ -16,7 +16,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run SUN tests
-        run: node --test tests/sun-brain.test.cjs tests/sun-ui.test.cjs
+      - name: Run SUN Transformer and interface tests
+        run: node --test tests/sun-transformer-integration.test.cjs tests/sun-ui.test.cjs tests/sun-reasoning.test.cjs tests/sun-classifier-evaluation.test.cjs tests/sun-autoregressive.test.cjs
       - name: Run mathematical reasoning self-tests
         run: node sun-reasoning.js
