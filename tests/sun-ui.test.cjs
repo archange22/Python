@@ -20,6 +20,10 @@ test("Le moteur linguistique est chargé avant Sun Brain et disponible hors conn
   assert.ok(html.indexOf('src="./sun-language.js"') < html.indexOf('src="./sun-brain.js"'));
   assert.ok(html.indexOf('src="./sun-generator.js"') < html.indexOf('src="./sun-brain.js"'));
   assert.ok(html.indexOf('src="./sun-learning.js"') < html.indexOf('src="./sun-brain.js"'));
+  assert.ok(html.indexOf('src="./sun-code.js"') < html.indexOf('src="./sun-brain.js"'));
+  assert.ok(html.indexOf('src="./sun-deliberation.js"') < html.indexOf('src="./sun-brain.js"'));
+  assert.ok(sw.includes("./sun-code.js"));
+  assert.ok(sw.includes("./sun-deliberation.js"));
   assert.ok(sw.includes("./sun-language.js"));
   assert.ok(sw.includes("./sun-generator.js"));
   assert.ok(sw.includes("./sun-learning.js"));
@@ -32,7 +36,7 @@ test("Le moteur linguistique est chargé avant Sun Brain et disponible hors conn
 });
 
 test("Les scripts JavaScript de Sun et de l'application sont syntaxiquement valides", () => {
-  for (const file of ["sun-language-corpus.js", "sun-language.js", "sun-memory.js", "sun-evidence.js", "sun-response.js", "sun-generator.js", "sun-learning.js", "sun-brain.js", "sun-ia.js", "app.js", "sw.js"]) {
+  for (const file of ["sun-language-corpus.js", "sun-language.js", "sun-memory.js", "sun-evidence.js", "sun-response.js", "sun-generator.js", "sun-learning.js", "sun-reasoning.js", "sun-code.js", "sun-deliberation.js", "sun-brain.js", "sun-ia.js", "app.js", "sw.js"]) {
     assert.doesNotThrow(() => new Function(read(file)), file + " doit être analysable");
   }
 });
@@ -72,7 +76,7 @@ test("Les réponses affichent le code, les sources et échappent le contenu", ()
 });
 
 test("Le Service Worker utilise le cache actualisé", () => {
-  assert.match(sw, /academique-shell-v40/);
+  assert.match(sw, /academique-shell-v41/);
   assert.match(sw, /knowledge\/catalog\.json/);
   assert.match(sw, /knowledge\/french-math-foundations\.md/);
 });
