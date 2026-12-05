@@ -593,7 +593,7 @@
       argument = Number(call[1].replace(",", "."));
       expression = definition[2].trim().replace(/[.!?]+$/, "");
     }
-    if (!Number.isFinite(argument) || !/\bx\b/i.test(expression)) return null;
+    if (!Number.isFinite(argument) || !/x/i.test(expression)) return null;
 
     try {
       const normalized = base(expression).replace(/(\d)\s*x\b/g, "$1*x");
@@ -604,7 +604,7 @@
       const polynomialValue = pEval(polynomial, argument);
       if (!Number.isFinite(polynomialValue)) return null;
 
-      const substituted = normalized.replace(/\bx\b/g, "(" + String(argument) + ")");
+      const substituted = normalized.replace(/x/gi, "(" + String(argument) + ")");
       const calculationTokens = extractExpr(substituted);
       const calculation = calculationTokens ? solveExpression(calculationTokens) : null;
       if (!calculation || !Number.isFinite(calculation.value) ||
