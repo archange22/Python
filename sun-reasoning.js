@@ -1,5 +1,5 @@
 /*!
- * sun-reasoning.js — Sun IA 0.5 « Raisonnement fiable »
+ * sun-reasoning.js — Sun IA 0.6 « Raisonnement et statistiques »
  *
  * Module local (aucune API, aucun LLM) qui résout des problèmes en plusieurs
  * étapes et VÉRIFIE chaque résultat avant de répondre :
@@ -351,6 +351,91 @@
       }
     }
     return null;
+  }
+
+  /* ====================================================================
+   * 4. Statistiques descriptives : calculs et vérifications indépendantes
+   * ==================================================================== */
+  function solveStatistics(s) {
+    const hasKeyword = /\\b(moyenne|m[ée]diane|mode statistique|[ée]tendue|variance|[ée]cart[- ]type)\\b/.test(s);
+    if (!hasKeyword) return null;
+    const values = (s.match(/-?\\d+(?:\\.\\d+)?/g) || []).map(Number);
+    if (values.length < 2) return ok('erreur', 'Pour calculer cette statistique, indique au moins deux valeurs numériques.', [], false);
+    if (values.length > 100 || values.some(value => !Number.isFinite(value))) {
+      return ok('erreur', 'La série doit contenir entre 2 et 100 valeurs numériques finies.', [], false);
+    }
+    const count = values.length;
+    const sum = values.reduce((total, value) => total + value, 0);
+    const mean = sum / count;
+    const sorted = values.slice().sort((a,b)=>a-b);
+    const middle = Math.floor(count / 2);
+    const median = count % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+    const min = sorted[0], max = sorted[count - 1], range = max - min;
+    const squaredDeviations = values.reduce((total, value) => total + (value - mean) ** 2, 0);
+    const variance = squaredDeviations / count;
+    const deviation = Math.sqrt(variance);
+    const frequencies = new Map();
+    values.forEach(value => frequencies.set(value, (frequencies.get(value) || 0) + 1));
+    const maxFrequency = Math.max(...frequencies.values());
+    const modes = Array.from(frequencies.entries())
+      .filter(([, frequency]) => frequency === maxFrequency && maxFrequency > 1)
+      .map(([value]) => value).sort((a,b)=>a-b);
+    const list = values.map(fmt).join(', ');
+    const sortedList = sorted.map(fmt).join(', ');
+    const steps = [];
+    let answer = '', verified = false, check = '', value;
+
+    if (/\\bmoyenne\\b/.test(s)) {
+      steps.push('Série : ' + list);
+      steps.push('Somme = ' + fmt(sum) + ' ; effectif = ' + count);
+      steps.push('Moyenne = somme ÷ effectif = ' + fmt(sum) + ' ÷ ' + count + ' = ' + fmt(mean));
+      verified = close(mean * count, sum);
+      answer = 'La moyenne arithmétique est ' + fmt(mean) + '.';
+      check = 'moyenne × effectif = somme des valeurs'; value = mean;
+    } else if (/\\bm[ée]diane\\b/.test(s)) {
+      steps.push('Série ordonnée : ' + sortedList);
+      steps.push(count % 2
+        ? 'Effectif impair : la valeur centrale est ' + fmt(median) + '.'
+        : 'Effectif pair : médiane = (' + fmt(sorted[middle - 1]) + ' + ' + fmt(sorted[middle]) + ') ÷ 2 = ' + fmt(median));
+      verified = count % 2 ? sorted[middle] === median
+        : close((sorted[middle - 1] + sorted[middle]) / 2, median);
+      answer = 'La médiane est ' + fmt(median) + '.';
+      check = 'position centrale dans la série ordonnée'; value = median;
+    } else if (/\\bmode statistique\\b/.test(s)) {
+      steps.push('Fréquences : ' + Array.from(frequencies.entries()).map(([v, f]) => fmt(v) + ' apparaît ' + f + ' fois').join(' ; '));
+      verified = modes.length ? modes.every(v => frequencies.get(v) === maxFrequency) : maxFrequency === 1;
+      answer = modes.length
+        ? 'Le mode' + (modes.length > 1 ? 's' : '') + ' de la série est ' + modes.map(fmt).join(', ') + '.'
+        : 'Aucun mode unique : toutes les valeurs apparaissent une seule fois.';
+      check = 'comptage indépendant des fréquences'; value = modes;
+    } else if (/\\b[ée]tendue\\b/.test(s)) {
+      steps.push('Minimum = ' + fmt(min) + ' ; maximum = ' + fmt(max));
+      steps.push('Étendue = maximum − minimum = ' + fmt(max) + ' − ' + fmt(min) + ' = ' + fmt(range));
+      verified = close(min + range, max);
+      answer = 'L’étendue est ' + fmt(range) + '.';
+      check = 'minimum + étendue = maximum'; value = range;
+    } else if (/\\bvariance\\b/.test(s)) {
+      steps.push('Moyenne de la série = ' + fmt(mean));
+      steps.push('Variance de population = somme des carrés des écarts à la moyenne ÷ ' + count);
+      steps.push('Variance = ' + fmt(variance) + '.');
+      verified = close(variance * count, squaredDeviations);
+      answer = 'La variance de population est ' + fmt(variance) + '.';
+      check = 'recalcul de la somme des carrés des écarts'; value = variance;
+    } else {
+      steps.push('Moyenne de la série = ' + fmt(mean));
+      steps.push('Variance de population = ' + fmt(variance));
+      steps.push('Écart-type = √variance = √' + fmt(variance) + ' = ' + fmt(deviation));
+      verified = close(deviation * deviation, variance);
+      answer = 'L’écart-type de population est ' + fmt(deviation) + '.';
+      check = 'écart-type² = variance'; value = deviation;
+    }
+
+    return ok('statistiques', answer, steps, verified, {
+      value, count, check,
+      note: /\\b(variance|[ée]cart[- ]type)\\b/.test(s)
+        ? 'Convention utilisée : variance et écart-type de population (division par n).'
+        : null
+    });
   }
 
   /* ====================================================================
@@ -969,6 +1054,7 @@
       () => { const eq = extractEquation(s); return eq && /\d|[xytnzk]/.test(s) && !/\bdonc\b/.test(s) ? solveEquation(eq) : null; },
       () => solveUnits(s),
       () => solvePercent(s),
+      () => solveStatistics(s),
       () => solvePhysics(s),
       () => {
         if (!looksMathy(raw, s)) return null;
@@ -1051,6 +1137,12 @@
       ['table de vérité de p -> q', (r) => r.steps.length === 5],
       ['Tous les chats sont des animaux. Félix est un chat. Que peut-on déduire ?', (r) => /félix est un animal/i.test(r.answer)],
       ['Aucun reptile n\'est un mammifère. Tous les serpents sont des reptiles. Donc ?', (r) => /serpent/.test(r.answer)],
+      ['moyenne de 5, 7, 8 et 10', (r) => r.kind === 'statistiques' && close(r.value, 7.5) && r.verified],
+      ['médiane de 1, 5, 3 et 2', (r) => r.kind === 'statistiques' && close(r.value, 2.5) && r.verified],
+      ['mode statistique de 2, 2, 3, 4', (r) => r.kind === 'statistiques' && r.value.length === 1 && r.value[0] === 2 && r.verified],
+      ['étendue de 4, 1 et 9', (r) => r.kind === 'statistiques' && r.value === 8 && r.verified],
+      ['variance de 1, 2 et 3', (r) => r.kind === 'statistiques' && close(r.value, 2/3) && r.verified],
+      ['écart-type de 1, 2 et 3', (r) => r.kind === 'statistiques' && close(r.value, Math.sqrt(2/3)) && r.verified],
       ['20 % de 0', (r) => r.kind === 'pourcentage' && r.value === 0 && r.verified],
       ['Réduction de 100 % sur 80', (r) => r.kind === 'pourcentage' && r.value === 0 && r.verified],
       ['Réduction de 150 % sur 80', (r) => r.kind === 'erreur'],
@@ -1075,11 +1167,11 @@
   function analyze(text) {
     const result = tryAnswer(text);
     const status = !result ? 'unsupported' : result.kind === 'erreur' ? 'attention' : result.verified ? 'verified' : 'needs-review';
-    return { version: '0.5.0', handled: !!result, status, domain: result ? result.kind : null,
+    return { version: '0.6.0', handled: !!result, status, domain: result ? result.kind : null,
       verified: result ? !!result.verified : false, requiresDocumentarySource: !result, result };
   }
 
-  return { tryAnswer, analyze, format, selfTest, version: '0.5.0' };
+  return { tryAnswer, analyze, format, selfTest, version: '0.6.0' };
 });
 
 // Exécution directe : node sun-reasoning.js
