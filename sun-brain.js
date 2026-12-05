@@ -422,7 +422,8 @@
     // Le corpus sert de seconde voie de reconnaissance, jamais de preuve factuelle.
     const phraseCanCorrect = phraseMatch && phraseMatch.accepted &&
       labels.includes(phraseMatch.label) &&
-      (!accepted || (best.label !== phraseMatch.label && confidence < 0.4));
+      (!accepted || (best.label !== phraseMatch.label &&
+        (!best.label.startsWith("topic_") || confidence < 0.4)));
     if (phraseCanCorrect) {
       return {
         intent: phraseMatch.label,
