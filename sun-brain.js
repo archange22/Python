@@ -420,7 +420,10 @@
     const phraseMatch = phraseCorpusEngine && typeof phraseCorpusEngine.match === "function"
       ? phraseCorpusEngine.match(s) : null;
     // Le corpus sert de seconde voie de reconnaissance, jamais de preuve factuelle.
-    if (!accepted && phraseMatch && phraseMatch.accepted && labels.includes(phraseMatch.label)) {
+    const phraseCanCorrect = phraseMatch && phraseMatch.accepted &&
+      labels.includes(phraseMatch.label) &&
+      (!accepted || (best.label !== phraseMatch.label && confidence < 0.4));
+    if (phraseCanCorrect) {
       return {
         intent: phraseMatch.label,
         candidateIntent: phraseMatch.label,
