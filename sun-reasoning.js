@@ -611,7 +611,7 @@
           !close(calculation.value, polynomialValue)) return null;
 
       const readableDefinition = expression;
-      const readableSubstitution = expression.replace(/\bx\b/g, "(" + fmt(argument) + ")")
+      const readableSubstitution = expression.replace(/x/gi, "(" + fmt(argument) + ")")
         .replace(/(\d)\s*\(/g, "$1 × (");
       const steps = [
         name + "(x) = " + readableDefinition,
