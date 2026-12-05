@@ -2002,7 +2002,7 @@
         output.push(sentence);
       });
     });
-    return output.slice(0, 120);
+    return output.slice(0, 32);
   }
 
   function searchDocs(query) {
@@ -2013,7 +2013,7 @@
           learningEngine ? learningEngine.list().map(item => [item.question, item.answer]) : [],
           {
           corpus: collectGenerationCorpus(),
-          epochs: 6,
+          epochs: 4,
           learningRate: 0.012
         });
       }
