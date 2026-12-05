@@ -42,7 +42,7 @@
       "développement Web", "HTML", "balises HTML", "formulaires HTML", "CSS",
       "sélecteurs CSS", "mise en page CSS", "JavaScript", "fonctions JavaScript",
       "événements JavaScript", "DOM", "fetch et requêtes HTTP", "API Web",
-      "asynchronisme JavaScript", "promesses JavaScript", "responsive design",
+      "asynchronisme JavaScript", "promesses JavaScript", "responsive design", "page Internet mobile", "affichage Web mobile", "site Internet",
       "accessibilité Web", "site Web responsive", "interface Web mobile", "applications Web progressives",
       "stockage local du navigateur", "Service Worker", "mise en cache Web",
       "sécurité Web"
@@ -112,7 +112,9 @@
       "culture numérique", "réflexion critique", "prise de décision",
       "résolution de problèmes", "communication claire", "organisation personnelle",
       "apprentissage d'une compétence", "explication d'une idée",
-      "comparaison de possibilités", "compréhension d'une situation"
+      "comparaison de possibilités", "compréhension d'une situation",
+      "sécurité informatique", "mots de passe", "gestion des mots de passe",
+      "authentification", "protection des comptes", "confidentialité numérique"
     ]
   };
 
