@@ -215,6 +215,11 @@
     devoirs:"devoir", revisions:"revision", examens:"examen", lecons:"lecon",
     phrases:"phrase", fautes:"faute", erreurs:"erreur", expressions:"expression",
     antonymes:"antonyme", applications:"application", interfaces:"interface",
+    corriger:"correction", corrige:"correction", corrigez:"correction",
+    corrigee:"correction", corrigees:"correction", expliquer:"expliquer",
+    explique:"expliquer", expliques:"expliquer", expliquez:"expliquer",
+    fonctionne:"fonctionner", fonctionnent:"fonctionner", fonctionner:"fonctionner",
+    apprendre:"apprendre", apprends:"apprendre", apprenez:"apprendre",
     balises:"balise", formulaires:"formulaire", evenements:"evenement",
     roles:"role", salons:"salon", serveurs:"serveur", bots:"bot"
   }));
