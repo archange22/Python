@@ -291,8 +291,8 @@ test("SUN rédige une réponse en plusieurs parties à partir de son plan séman
 
 const SunReasoning = require("../sun-reasoning.js");
 
-test("SUN Reasoning 0.5 passe tous ses autotests internes", () => {
-  assert.equal(SunReasoning.version, "0.5.0");
+test("SUN Reasoning 0.6 passe tous ses autotests internes", () => {
+  assert.equal(SunReasoning.version, "0.6.0");
   const report = SunReasoning.selfTest();
   assert.equal(report.failed, 0, JSON.stringify(report.failures));
   assert.ok(report.passed >= 62);
