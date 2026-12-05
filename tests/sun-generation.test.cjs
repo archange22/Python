@@ -34,7 +34,7 @@ test("L'analyse linguistique enrichie repère les intentions, contraintes et fau
   const analysis = window.SunLanguage.analyze(
     "Comment créer une fonction en pythn sur Android, étape par étape ?"
   );
-  assert.equal(analysis.version, "1.0.0");
+  assert.equal(analysis.version, "1.1.0");
   assert.equal(analysis.intent, "perform_action");
   assert.equal(analysis.requestedFormat, "etapes");
   assert.ok(analysis.constraints.includes("mobile"));
@@ -51,6 +51,17 @@ test("L'analyse reconnaît les demandes de suivi à partir de l'historique fourn
   ]);
   assert.equal(result.refersToPrevious, true);
   assert.ok(result.previousTopic);
+});
+
+test("Le contexte des demandes de suivi privilégie le dernier sujet formulé par l'utilisateur", () => {
+  const { window } = loadModules();
+  const result = window.SunLanguage.analyze("Et avec while ?", [
+    { role: "user", content: "Explique les boucles Python." },
+    { role: "assistant", content: "Les volcans se forment par des processus géologiques." }
+  ]);
+  assert.equal(result.refersToPrevious, true);
+  assert.ok(result.previousTopic);
+  assert.ok(result.previousTopic.some(value => /python|boucle/i.test(value)));
 });
 
 test("Le générateur neuronal entraîne et expose un modèle prédictif local", () => {
