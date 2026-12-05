@@ -32,7 +32,12 @@
     verifie:"verifier", verifient:"verifier", verifier:"verifier",
     fonctionnent:"fonctionner", fonctionnait:"fonctionner",
     probabilites:"probabilite", sciences:"science", resultats:"resultat",
-    mathematiques:"mathematique", explications:"explication", connaissances:"connaissance"
+    mathematiques:"mathematique", explications:"explication", connaissances:"connaissance",
+    multiplie:"multiplier", multiplient:"multiplier", multipliez:"multiplier", multiplication:"multiplication",
+    affiche:"afficher", affichent:"afficher", affichage:"afficher", afficher:"afficher",
+    affichera:"afficher", corrige:"corriger", corrigent:"corriger", correction:"corriger",
+    evalue:"evaluer", evaluent:"evaluer", evaluation:"evaluer", substitution:"substituer",
+    sorties:"sortie", consoles:"console"
   };
   const NODES = [
     ["python","Python","python",["python","langage python","script python"],["programmation","fonction","variable","boucle","liste"]],
@@ -78,7 +83,13 @@
     ["element","Element","python",["element","elements"],["liste","index","collection"]],
     ["key","Cle","python",["cle","cles","clef","clefs"],["dictionnaire","valeur","acces"]],
     ["value","Valeur","python",["valeur","valeurs"],["dictionnaire","cle","donnee"]],
-    ["html-element","Element HTML","web",["element html","balise html","balise"],["html","structure","dom"]]
+    ["html-element","Element HTML","web",["element html","balise html","balise"],["html","structure","dom"]],
+    ["zero-product","Produit nul","mathematiques",["produit nul","multiplication par zero","multiplier par zero","fois zero"],["multiplication","propriete","facteur","resultat zero"]],
+    ["function-evaluation","Calcul d'une fonction","mathematiques",["calcul de fonction","valeur d une fonction","image d un nombre","f de x","f(x)"],["fonction","substitution","variable","image"]],
+    ["python-print","Fonction print","python",["print","fonction print","instruction print","afficher du texte"],["chaine de caracteres","console","sortie standard","affichage"]],
+    ["python-output","Sortie d'un programme","python",["sortie du programme","resultat du code","affichage console","sortie console"],["print","console","texte","execution"]],
+    ["code-generation","Generation de code","python",["generation de code","generer du code","ecrire du code","code python"],["programme","fonction","syntaxe","exemple"]],
+    ["code-correction","Correction de code","python",["corriger du code","correction de code","erreur de syntaxe","debugger"],["syntaxe","parenthese","deux points","erreur"]]
   ].map(([id,label,subject,aliases,terms])=>({id,label,subject,aliases,terms}));
   // Directed, typed knowledge graph: edges represent domain relations, not co-occurrence.
   const EDGES = [
@@ -101,7 +112,11 @@
     ["argument","function","passed_to"],["function","return","produces"],
     ["element","list","part_of"],["key","dictionary","part_of"],
     ["value","dictionary","part_of"],["html-element","html","part_of"],
-    ["css","html-element","styles"],["javascript","html-element","manipulates"]
+    ["css","html-element","styles"],["javascript","html-element","manipulates"],
+    ["zero-product","algorithm","used_in"],["function-evaluation","function","used_in"],
+    ["function-evaluation","variable","substitutes"],["python-print","python","used_in"],
+    ["python-print","python-output","produces"],["code-generation","programming","produces"],
+    ["code-correction","programming","improves"],["python-output","output","represented_by"]
   ];
   const BY_ID = new Map(NODES.map(node=>[node.id,node]));
   function normalize(value) {
