@@ -357,7 +357,8 @@
    * 4. Statistiques descriptives : calculs et vérifications indépendantes
    * ==================================================================== */
   function solveStatistics(s) {
-    const hasKeyword = /\b(moyenne|m[ée]diane|mode statistique|[ée]tendue|variance|[ée]cart[- ]type)\b/.test(s);
+    const plain = String(s).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+    const hasKeyword = /(^|[^a-z])(moyenne|mediane|mode statistique|etendue|variance|ecart[- ]type)(?=$|[^a-z])/.test(plain);
     if (!hasKeyword) return null;
     const values = (s.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
     if (values.length < 2) return ok('erreur', 'Pour calculer cette statistique, indique au moins deux valeurs numériques.', [], false);
@@ -385,14 +386,14 @@
     const steps = [];
     let answer = '', verified = false, check = '', value;
 
-    if (/\bmoyenne\b/.test(s)) {
+    if (/(^|[^a-z])moyenne(?=$|[^a-z])/.test(plain)) {
       steps.push('Série : ' + list);
       steps.push('Somme = ' + fmt(sum) + ' ; effectif = ' + count);
       steps.push('Moyenne = somme ÷ effectif = ' + fmt(sum) + ' ÷ ' + count + ' = ' + fmt(mean));
       verified = close(mean * count, sum);
       answer = 'La moyenne arithmétique est ' + fmt(mean) + '.';
       check = 'moyenne × effectif = somme des valeurs'; value = mean;
-    } else if (/\bm[ée]diane\b/.test(s)) {
+    } else if (/(^|[^a-z])mediane(?=$|[^a-z])/.test(plain)) {
       steps.push('Série ordonnée : ' + sortedList);
       steps.push(count % 2
         ? 'Effectif impair : la valeur centrale est ' + fmt(median) + '.'
@@ -401,20 +402,20 @@
         : close((sorted[middle - 1] + sorted[middle]) / 2, median);
       answer = 'La médiane est ' + fmt(median) + '.';
       check = 'position centrale dans la série ordonnée'; value = median;
-    } else if (/\bmode statistique\b/.test(s)) {
+    } else if (/(^|[^a-z])mode statistique(?=$|[^a-z])/.test(plain)) {
       steps.push('Fréquences : ' + Array.from(frequencies.entries()).map(([v, f]) => fmt(v) + ' apparaît ' + f + ' fois').join(' ; '));
       verified = modes.length ? modes.every(v => frequencies.get(v) === maxFrequency) : maxFrequency === 1;
       answer = modes.length
         ? 'Le mode' + (modes.length > 1 ? 's' : '') + ' de la série est ' + modes.map(fmt).join(', ') + '.'
         : 'Aucun mode unique : toutes les valeurs apparaissent une seule fois.';
       check = 'comptage indépendant des fréquences'; value = modes;
-    } else if (/\b[ée]tendue\b/.test(s)) {
+    } else if (/(^|[^a-z])etendue(?=$|[^a-z])/.test(plain)) {
       steps.push('Minimum = ' + fmt(min) + ' ; maximum = ' + fmt(max));
       steps.push('Étendue = maximum − minimum = ' + fmt(max) + ' − ' + fmt(min) + ' = ' + fmt(range));
       verified = close(min + range, max);
       answer = 'L’étendue est ' + fmt(range) + '.';
       check = 'minimum + étendue = maximum'; value = range;
-    } else if (/\bvariance\b/.test(s)) {
+    } else if (/(^|[^a-z])variance(?=$|[^a-z])/.test(plain)) {
       steps.push('Moyenne de la série = ' + fmt(mean));
       steps.push('Variance de population = somme des carrés des écarts à la moyenne ÷ ' + count);
       steps.push('Variance = ' + fmt(variance) + '.');
@@ -432,7 +433,7 @@
 
     return ok('statistiques', answer, steps, verified, {
       value, count, check,
-      note: /\b(variance|[ée]cart[- ]type)\b/.test(s)
+      note: /(^|[^a-z])(variance|ecart[- ]type)(?=$|[^a-z])/.test(plain)
         ? 'Convention utilisée : variance et écart-type de population (division par n).'
         : null
     });
