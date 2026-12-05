@@ -189,3 +189,22 @@ Ces valeurs constituent une ligne de base diagnostique, pas une preuve de perfor
 
 **Limite fondamentale :** cette 0.1.0 est un moteur de raisonnement symbolique et de rédaction guidée, pas encore un modèle neuronal génératif entraîné à écrire librement. Ses formulations sont composées par un moteur local et ses faits proviennent du corpus vérifié. Un petit modèle neuronal génératif autonome reste l'étape suivante ; il nécessitera un corpus d'entraînement préparé, un entraînement reproductible et des tests de qualité avant de remplacer ce rédacteur contrôlé.
 
+
+
+### SUN — modèle autorégressif expérimental 2.1.0
+
+Le générateur expérimental comprend maintenant un **RNN causal** qui prédit le token suivant et réinjecte chaque token produit dans son état récurrent. Son entraînement utilise la rétropropagation à travers les séquences (BPTT), un tokenizer français en sous-mots BPE et une séparation déterministe des textes en ensembles d'entraînement, de validation et de test.
+
+Le tokenizer conserve les accents, les apostrophes, les nombres et la ponctuation. Les fragments de mots sont appris à partir du texte d'entraînement, au lieu de réserver la majeure partie du vocabulaire à des mots entiers. Le vocabulaire et les poids sont sauvegardés localement avec une empreinte du corpus ; ils sont rechargés uniquement lorsque le corpus et la version du tokenizer correspondent.
+
+La base d'entraînement combine :
+- un corpus original français du projet, identifié dans le fichier sun-training-corpus.js comme CC0-1.0 ;
+- les exemples question/réponse intégrés au modèle ;
+- jusqu'à 128 phrases documentaires propres extraites des cours et des documents locaux chargés et examinés ;
+- les exemples supplémentaires explicitement approuvés par une personne.
+
+Le corpus original est volontairement un **socle de départ**, pas un grand corpus linguistique. L'archive synthétique historique de discussion reste exclue de l'entraînement documentaire. Les documents ne doivent être redistribués ou utilisés que si leur licence le permet.
+
+L'évaluation mesure la perte et la perplexité sur un jeu de test séparé, puis génère dix brouillons à partir de questions inédites. La perplexité mesure la prédiction des tokens, pas la véracité ni la pertinence sémantique. Le score automatique ne remplace donc pas une notation humaine. **Le RNN reste désactivé comme source de réponses de production** tant que ses sorties inédites n'ont pas été évaluées humainement ; SUN conserve le générateur précédent comme solution de repli et continue de privilégier les passages documentaires sourcés.
+
+API de diagnostic exposées par SunBrain : autoregressiveGenerationStatus() et evaluateAutoregressiveGeneration(). L'entraînement manuel passe par trainGenerationModel(). Le nouveau modèle n'utilise aucun LLM préentraîné, aucune API payante et ne transforme pas encore SUN en assistant généraliste de niveau ChatGPT.
