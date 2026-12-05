@@ -5,6 +5,8 @@
   const evidenceEngine = window.SunEvidence || null;
   const responseEngine = window.SunResponse || null;
   const reasoningEngine = window.SunReasoning || null;
+  const codeEngine = window.SunCode || null;
+  const deliberationEngine = window.SunDeliberation || null;
   const advancedLanguageEngine = window.SunLanguage || null;
   const phraseCorpusEngine = window.SunLanguageCorpus || null;
   const generatorEngine = window.SunGenerator ? window.SunGenerator.create() : null;
@@ -2008,7 +2010,34 @@
   }
 
   function searchDocs(query) {
-    const result = retrieveDocs(query);
+    const plan = deliberationEngine
+      ? deliberationEngine.plan(query, languageEngine)
+      : { alternatives: [], maxPasses: 1 };
+    let usedQuery = query;
+    let result = retrieveDocs(query);
+
+    // Recherche progressive : au maximum trois passes au total (question initiale + deux reformulations).
+    // Une réponse déjà bien couverte n'est pas ralentie par des recherches inutiles.
+    const needsAnotherPass = !result || !result.best ||
+      result.coverage < 0.65 || result.best.score < 1.35;
+    if (needsAnotherPass && Array.isArray(plan.alternatives)) {
+      let bestScore = deliberationEngine && result
+        ? deliberationEngine.score(result) : (result ? result.coverage * 10 : -1);
+      for (const alternative of plan.alternatives.slice(0, 2)) {
+        const candidate = retrieveDocs(alternative);
+        if (!candidate) continue;
+        const candidateScore = deliberationEngine
+          ? deliberationEngine.score(candidate)
+          : candidate.coverage * 10;
+        if (candidateScore > bestScore) {
+          result = candidate;
+          usedQuery = alternative;
+          bestScore = candidateScore;
+        }
+        if (result && result.coverage >= 0.82 && result.best.score >= 3) break;
+      }
+    }
+
     if (!result) {
       const approvedPairs = learningEngine
         ? learningEngine.list().map(item => [item.question, item.answer]) : [];
@@ -2032,23 +2061,23 @@
           draft.text +
           "\n\nLimite : cette génération reste expérimentale. Vérifie les faits importants avec une source fiable.";
       }
-      return "Je n’ai pas trouvé de passage suffisamment fiable dans les cours et mon petit réseau neuronal n’a pas produit de texte assez cohérent. Tu peux préciser le sujet ou fournir un document. Je préfère signaler cette limite plutôt que d’inventer une réponse.";
+      return "Après plusieurs analyses et reformulations locales, je n’ai pas trouvé de passage suffisamment fiable dans les cours. Précise le langage, la notion ou l'étape qui te bloque, ou fournis un document. Je préfère reconnaître cette limite plutôt que d'inventer une réponse.";
     }
-    const type = detectQuestionType(query);
+    const type = detectQuestionType(usedQuery);
     if (type === "explanation" &&
-        /\b(perceptron|poids|biais|activation)\b/.test(norm(query))) {
+        /\b(perceptron|poids|biais|activation)\b/.test(norm(usedQuery))) {
       const perceptron = composePerceptronExplanation(result);
       if (perceptron) return perceptron;
     }
     if (type === "comparison") {
-      const comparison = composeComparison(query);
+      const comparison = composeComparison(usedQuery);
       if (comparison) return comparison;
     }
     if (type === "procedure") {
-      const procedure = composeProcedure(query, result);
+      const procedure = composeProcedure(usedQuery, result);
       if (procedure) return procedure;
     }
-    return composeEvidence(query, result, collectEvidence(query, result, 30), type);
+    return composeEvidence(usedQuery, result, collectEvidence(usedQuery, result, 30), type);
   }
   function extractName(s) {
     const m = norm(s).match(/^(?:je m appelle|moi c est|mon nom est|appelle moi|je suis)\s+([a-z]{2,22})$/);
@@ -2145,6 +2174,15 @@
         case "smalltalk":
           if (/\b(quoi de neuf|tu fais quoi|on peut discuter|parlons|tu es disponible|ca dit quoi)\b/.test(text)) return "Je suis là pour discuter avec toi et retrouver des explications dans les cours. Qu’est-ce que tu aimerais raconter ou découvrir ?";
           break;
+      }
+    }
+    // Analyse les exemples de code avec un interpréteur statique limité et sans eval().
+    if (codeEngine && typeof codeEngine.tryAnswer === "function") {
+      try {
+        const codeAnswer = codeEngine.tryAnswer(message);
+        if (codeAnswer) return codeEngine.format(codeAnswer);
+      } catch (_) {
+        // Une erreur de l'analyseur de code ne doit pas interrompre SUN.
       }
     }
     // Specialized deterministic reasoning runs before document retrieval.
@@ -2260,6 +2298,8 @@
       responseGeneration: responseEngine ? "semantic-plan-and-source-grounded-writing" : "unavailable",
       responseTokenizer: responseEngine ? "french-word-and-punctuation-tokenizer" : "unavailable",
       reasoningPlanner: responseEngine ? "question-decomposition-evidence-grouping-contradiction-check" : "unavailable",
+      boundedDeliberation: deliberationEngine ? "maximum-three-local-search-passes-with-coverage-ranking" : "unavailable",
+      deterministicCodeAnalysis: codeEngine ? codeEngine.version : "unavailable",
       advancedLanguageAnalysis: advancedLanguageEngine ? advancedLanguageEngine.version : "unavailable",
       phraseCorpus: phraseCorpusEngine ? phraseCorpusEngine.stats : { available: false },
       generationArchitecture: autoregressiveEngine ? "causal-vanilla-rnn-bpe-experimental-with-legacy-mlp-fallback" : (generatorEngine ? "3-token-context-embedding-mlp" : "unavailable"),
