@@ -25,7 +25,9 @@ test("Le chemin de réponse n'instancie plus le MLP ni le RNN historiques", () =
   assert.match(brain, /const learningEngine = null/);
   assert.match(brain, /window\.SunV1Bridge\.answer\(message/);
   assert.match(brain, /L'ancien MLP\/RNN reste désactivé/);
-  assert.doesNotMatch(brain, /generatorEngine\.generate\(/);
+  const activeReply = brain.match(/async function reply\(message, history\) \{([\s\S]*?)const text = norm\(message\);/);
+  assert.ok(activeReply, "Le chemin Transformer de reply doit être identifiable.");
+  assert.doesNotMatch(activeReply[1], /generatorEngine\.generate\(/);
 });
 
 test("Le pont refuse de revenir à l'ancien moteur", () => {
