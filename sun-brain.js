@@ -1725,7 +1725,7 @@
         const contextOnlyTokens = new Set(["python", "discord", "web", "html", "css", "javascript", "ia"]);
         const topicTokens = queryData.base.filter(token => !contextOnlyTokens.has(token));
         const startsWithTopic = topicTokens.length > 0 && topicTokens.some(token =>
-          new RegExp("^(?:(?:un|une|le|la|l|les|des|du)\s+)?" + token + "\\b").test(normalizedSentence)
+          new RegExp("^(?:(?:un|une|le|la|l|les|des|du)\\s+)?" + token + "\\b").test(normalizedSentence)
         );
         const definitionBoost = type === "definition" && subjectBeforeVerb && startsWithTopic ? 28 : 0;
         const contextSentenceBoost = 0;
