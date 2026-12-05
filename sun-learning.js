@@ -25,17 +25,17 @@
     function train() {
       if(!generator)return {trained:false,reason:"generator-unavailable"};
       // Replay approved examples alongside reviewed local course text.
-      let corpus = [];
-      try {
-        corpus = typeof opts.corpusProvider === "function" ? opts.corpusProvider() : [];
-      } catch (_) {
-        corpus = [];
+      const trainingOptions = { epochs: 4, learningRate: 0.012 };
+      if (typeof opts.corpusProvider === "function") {
+        let corpus = [];
+        try {
+          corpus = opts.corpusProvider();
+        } catch (_) {
+          corpus = [];
+        }
+        trainingOptions.corpus = Array.isArray(corpus) ? corpus : [];
       }
-      return generator.train(examples.map(item=>[item.question,item.answer]), {
-        corpus: Array.isArray(corpus) ? corpus : [],
-        epochs: 4,
-        learningRate: 0.012
-      });
+      return generator.train(examples.map(item=>[item.question,item.answer]), trainingOptions);
     }
     function teach(question,answer,approved) {
       const q=String(question||"").trim(),a=String(answer||"").trim();
