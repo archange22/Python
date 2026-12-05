@@ -117,10 +117,16 @@ Le nombre demandé de 555 000 à 1 000 000 mots n'est pas atteint dans cette ver
 
 ### Modules de raisonnement local
 
+- sun-reasoning.js : calculs, équations, conversions, physique, chimie et logique. Les équations et évaluations de fonctions sont accompagnées d'étapes et d'une vérification numérique.
+- sun-code.js : interprétation statique d'exemples Python simples avec \`print()\`, génération de petits exemples guidés et correction de quelques erreurs de syntaxe fréquentes. Ce module n'exécute pas arbitrairement le code utilisateur et ne remplace pas un véritable interpréteur Python.
+- sun-understanding.js : graphe sémantique français étendu aux notions de produit nul, substitution dans une fonction, sortie Python, génération et correction de code.
+- sun-deliberation.js : décomposition et reformulation bornée d'une question. SUN effectue au plus trois passes de recherche locale au total et classe les résultats selon la couverture des éléments demandés.
 - sun-memory.js : fenêtre de conversation bornée, expiration des messages, résolution des demandes de suivi et stockage local de notes uniquement lorsqu'elles sont explicitement enregistrées par l'application. Les notes peuvent être recherchées, oubliées ou effacées.
 - sun-evidence.js : classement lexical et contextuel, couverture des termes, diversité des sources, déduplication, provenance obligatoire et signalement de conflits linguistiques possibles.
 - sun-response.js : assemblage de réponses en français à partir de passages sourcés, avec distinction entre une et plusieurs sources et abstention lorsqu'aucune preuve exploitable n'est fournie.
 - sun-brain.js orchestre les modules et expose des fonctions de gestion contrôlée de la mémoire. L'historique de conversation n'est pas ajouté automatiquement au corpus.
+
+Les capacités de code de cette version sont volontairement ciblées sur des cas pédagogiques simples. Pour exécuter et déboguer n'importe quel programme Python, SUN devra être relié à un véritable interpréteur isolé et à une suite de tests. Les reformulations supplémentaires augmentent le travail de recherche, mais ne créent pas à elles seules de nouvelles connaissances.
 
 La génération libre est disponible comme brouillon expérimental lorsqu'aucune preuve documentaire n'est trouvée. Les conversations ne sont jamais utilisées automatiquement comme données d'entraînement. Pour ajouter un exemple, le développeur doit appeler l'API d'apprentissage avec une validation humaine explicite. Le modèle est stocké localement et son entraînement peut demander du temps sur un téléphone d'entrée de gamme.
 
