@@ -77,6 +77,7 @@
 
   function words2sym(s) {
     return s
+      .replace(/\b(?:multiplie|multiplier|multipliez)\s+(-?\d+(?:\.\d+)?)\s+par\s+(-?\d+(?:\.\d+)?)/g, '$1 * $2')
       .replace(/multipli[ée]+ par|multiplie par/g, ' * ')
       .replace(/divis[ée]+ par|divise par/g, ' / ')
       .replace(/\bfois\b/g, ' * ')
@@ -575,6 +576,67 @@
     return null;
   }
 
+  function solveFunctionValue(raw) {
+    const text = String(raw || "").trim();
+    let match = /\b([a-z])\s*\(\s*(-?\d+(?:[.,]\d+)?)\s*\)\s*[:=]\s*([^\n;?]+)/i.exec(text);
+    let name, argument, expression;
+    if (match) {
+      name = match[1];
+      argument = Number(match[2].replace(",", "."));
+      expression = match[3].trim().replace(/[.!?]+$/, "");
+    } else {
+      const definition = /\b([a-z])\s*\(\s*x\s*\)\s*=\s*([^\n;]+)/i.exec(text);
+      if (!definition) return null;
+      name = definition[1];
+      const call = new RegExp("\\b" + name + "\\s*\\(\\s*(-?\\d+(?:[.,]\\d+)?)\\s*\\)", "i").exec(text);
+      if (!call) return null;
+      argument = Number(call[1].replace(",", "."));
+      expression = definition[2].trim().replace(/[.!?]+$/, "");
+    }
+    if (!Number.isFinite(argument) || !/\bx\b/i.test(expression)) return null;
+
+    try {
+      const normalized = base(expression).replace(/(\d)\s*x\b/g, "$1*x");
+      const tokens = normalized.match(/\d+(?:\.\d+)?|x|[()+\-*/^]/g) || [];
+      const residue = normalized.replace(/\d+(?:\.\d+)?|x|[()+\-*/^]|\s+/g, "");
+      if (residue || !tokens.length) return null;
+      const polynomial = parsePoly(tokens, "x");
+      const polynomialValue = pEval(polynomial, argument);
+      if (!Number.isFinite(polynomialValue)) return null;
+
+      const substituted = normalized.replace(/\bx\b/g, "(" + String(argument) + ")");
+      const calculationTokens = extractExpr(substituted);
+      const calculation = calculationTokens ? solveExpression(calculationTokens) : null;
+      if (!calculation || !Number.isFinite(calculation.value) ||
+          !close(calculation.value, polynomialValue)) return null;
+
+      const readableDefinition = expression;
+      const readableSubstitution = expression.replace(/\bx\b/g, "(" + fmt(argument) + ")")
+        .replace(/(\d)\s*\(/g, "$1 × (");
+      const steps = [
+        name + "(x) = " + readableDefinition,
+        "On remplace x par " + fmt(argument) + " : " + name + "(" + fmt(argument) + ") = " + readableSubstitution
+      ].concat(calculation.steps || []);
+      return ok("fonction", name + "(" + fmt(argument) + ") = " + fmt(polynomialValue),
+        steps, true, { value: polynomialValue, check: "évaluation du polynôme puis recalcul après substitution" });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function solveZeroExplanation(s) {
+    if (!/\b(pourquoi|raison|explique|impossible|possible)\b/.test(s) ||
+        !/\b(multiplier|multiplie|multiplication|multipli)\b/.test(s) ||
+        !/\b(0|zero)\b/.test(s)) return null;
+    return ok("explication",
+      "Multiplier par zéro n’est pas impossible : c’est une opération autorisée, et le résultat est toujours zéro.",
+      [
+        "Exemple : 3 × 0 signifie trois groupes contenant chacun zéro élément.",
+        "On additionne donc 0 + 0 + 0, ce qui donne 0.",
+        "Règle générale : pour tout nombre a, a × 0 = 0."
+      ], true, { check: "propriété de l'élément absorbant zéro" });
+  }
+
   /* ====================================================================
    * 5. Conversions d'unités
    * ==================================================================== */
@@ -1052,6 +1114,8 @@
     if (!raw || raw.length > 600) return null;
     const s = base(raw);
     const attempts = [
+      () => solveZeroExplanation(s),
+      () => solveFunctionValue(raw),
       () => (/table de v[ée]rit[ée]/.test(s) ? solveTruthTable(s) : null),
       () => (/tous les|toutes les|aucun|aucune|chaque/.test(s) && /donc|conclu|d[ée]duire|d[ée]duit|\?/.test(s) ? solveSyllogism(raw) : null),
       () => solveChemistry(raw, s),
@@ -1096,6 +1160,9 @@
    * ==================================================================== */
   function selfTest() {
     const T = [
+      ['f(3):7x+2-9', (r) => r && r.kind === 'fonction' && r.value === 14 && r.verified],
+      ['Pourquoi est-il impossible de multiplier par 0 ?', (r) => r && r.kind === 'explication' && /pas impossible/.test(r.answer)],
+      ['multiplie 3 par 0', (r) => r && r.kind === 'calcul' && r.value === 0 && r.verified],
       ['Combien font 12 fois 8 ?', (r) => r.kind === 'calcul' && r.value === 96],
       ['calcule (3 + 4) * 2 - 5', (r) => r.value === 9],
       ['2 + 3 x 4', (r) => r.value === 14],
@@ -1171,11 +1238,11 @@
   function analyze(text) {
     const result = tryAnswer(text);
     const status = !result ? 'unsupported' : result.kind === 'erreur' ? 'attention' : result.verified ? 'verified' : 'needs-review';
-    return { version: '0.6.0', handled: !!result, status, domain: result ? result.kind : null,
+    return { version: '0.7.0', handled: !!result, status, domain: result ? result.kind : null,
       verified: result ? !!result.verified : false, requiresDocumentarySource: !result, result };
   }
 
-  return { tryAnswer, analyze, format, selfTest, version: '0.6.0' };
+  return { tryAnswer, analyze, format, selfTest, version: '0.7.0' };
 });
 
 // Exécution directe : node sun-reasoning.js
