@@ -295,7 +295,7 @@ test("SUN Reasoning 0.5 passe tous ses autotests internes", () => {
   assert.equal(SunReasoning.version, "0.5.0");
   const report = SunReasoning.selfTest();
   assert.equal(report.failed, 0, JSON.stringify(report.failures));
-  assert.ok(report.passed >= 56);
+  assert.ok(report.passed >= 62);
 });
 
 test("Le moteur bloque les résultats non finis et les données physiquement impossibles", () => {
@@ -319,4 +319,33 @@ test("L'API d'analyse distingue une solution vérifiée d'une question hors doma
   assert.equal(unsupported.handled, false);
   assert.equal(unsupported.status, "unsupported");
   assert.equal(unsupported.requiresDocumentarySource, true);
+});
+
+
+test("SUN calcule les statistiques descriptives et vérifie chaque résultat", () => {
+  const mean = SunReasoning.tryAnswer("moyenne de 5, 7, 8 et 10");
+  assert.equal(mean.kind, "statistiques");
+  assert.equal(mean.value, 7.5);
+  assert.equal(mean.verified, true);
+
+  const median = SunReasoning.tryAnswer("médiane de 1, 5, 3 et 2");
+  assert.equal(median.value, 2.5);
+  assert.equal(median.verified, true);
+
+  const mode = SunReasoning.tryAnswer("mode statistique de 2, 2, 3, 4");
+  assert.deepEqual(Array.from(mode.value), [2]);
+  assert.equal(mode.verified, true);
+
+  const range = SunReasoning.tryAnswer("étendue de 4, 1 et 9");
+  assert.equal(range.value, 8);
+  assert.equal(range.verified, true);
+
+  const variance = SunReasoning.tryAnswer("variance de 1, 2 et 3");
+  assert.ok(Math.abs(variance.value - 2 / 3) < 1e-10);
+  assert.equal(variance.verified, true);
+
+  const deviation = SunReasoning.tryAnswer("écart-type de 1, 2 et 3");
+  assert.ok(Math.abs(deviation.value - Math.sqrt(2 / 3)) < 1e-10);
+  assert.equal(deviation.verified, true);
+  assert.match(deviation.note, /population/);
 });
