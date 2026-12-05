@@ -357,7 +357,10 @@
    * 4. Statistiques descriptives : calculs et vérifications indépendantes
    * ==================================================================== */
   function solveStatistics(s) {
-    const plain = String(s).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+    const plain = String(s).toLowerCase()
+      .replace(/[àáâä]/g, 'a').replace(/[éèêë]/g, 'e')
+      .replace(/[îï]/g, 'i').replace(/[ôö]/g, 'o')
+      .replace(/[ùûü]/g, 'u').replace(/ç/g, 'c');
     const hasKeyword = /(^|[^a-z])(moyenne|mediane|mode statistique|etendue|variance|ecart[- ]type)(?=$|[^a-z])/.test(plain);
     if (!hasKeyword) return null;
     const values = (s.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
