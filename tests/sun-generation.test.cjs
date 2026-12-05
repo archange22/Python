@@ -134,3 +134,26 @@ test("L'apprentissage refuse les secrets et les informations de contact", () => 
   assert.equal(result.saved, false);
   assert.equal(result.reason, "sensitive-content-rejected");
 });
+
+test("Le corpus documentaire alimente la génération libre et reste présent après un apprentissage approuvé", () => {
+  const { window, localStorage } = loadModules();
+  const generator = window.SunGenerator.create({ storage: localStorage });
+  const corpus = [
+    "Une fonction Python regroupe des instructions réutilisables et peut recevoir des paramètres.",
+    "La validation mesure la capacité du modèle à généraliser sur des exemples qui ne servent pas à son entraînement.",
+    "Une variable associe un nom à une valeur que le programme peut consulter ou modifier."
+  ];
+  const training = generator.train([], { epochs: 8, corpus });
+  assert.equal(training.trained, true);
+  assert.equal(training.corpusSentences, 3);
+  assert.equal(generator.status().corpusSentences, 3);
+
+  const learning = window.SunLearning.create(generator, { storage: localStorage });
+  const taught = learning.teach(
+    "Comment apprendre JavaScript ?",
+    "JavaScript permet de créer des interactions dans une page Web. On peut commencer par les variables, les fonctions et les événements.",
+    true
+  );
+  assert.equal(taught.saved, true);
+  assert.equal(generator.status().corpusSentences, 3);
+});
