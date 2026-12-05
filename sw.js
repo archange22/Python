@@ -1,4 +1,4 @@
-const STATIC_CACHE = "academique-shell-v35";
+const STATIC_CACHE = "academique-shell-v36";
 const PDF_CACHE = "academique-pdf-v2";
 const APP_FILES = [
   "./",
@@ -7,6 +7,7 @@ const APP_FILES = [
   "./sun-ia.css",
   "./sun-understanding.js",
   "./sun-language.js",
+  "./sun-language-corpus.js",
   "./sun-memory.js",
   "./sun-evidence.js",
   "./sun-response.js",
