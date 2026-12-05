@@ -1,5 +1,5 @@
 /*!
- * sun-reasoning.js — Sun IA 0.6 « Raisonnement et statistiques »
+ * sun-reasoning.js — Sun IA 0.7 « Raisonnement vérifiable »
  *
  * Module local (aucune API, aucun LLM) qui résout des problèmes en plusieurs
  * étapes et VÉRIFIE chaque résultat avant de répondre :
