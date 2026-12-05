@@ -24,9 +24,11 @@
     if (fence) return fence[1].trim();
     const lines = raw.split(/\r?\n/);
     const codeLines = lines.filter(line =>
-      /^\s*(?:print|prit|if|elif|else|for|while|def|return|[A-Za-z_]\w*\s*=)\b/.test(line)
+      /^\s*(?:\b(?:print|prit|if|elif|else|for|while|def|return)\b|[A-Za-z_]\w*\s*=)/.test(line)
     );
     if (codeLines.length) return codeLines.join("\n").trim();
+    const correctionTail = raw.split(/(?:corrige|corriger|correction|code)\s*[:：]\s*/i).pop();
+    if (/\b(?:print|prit)\s*\(/.test(correctionTail)) return correctionTail.trim();
     const print = raw.match(/\bprint\s*\([\s\S]*?\)/);
     return print ? print[0] : "";
   }
@@ -169,7 +171,7 @@
         if (/^print\s*\(/.test(trimmed)) {
           const open = (trimmed.match(/\(/g) || []).length;
           const close = (trimmed.match(/\)/g) || []).length;
-          if (open > close && !/['"][^'"]*$/.test(trimmed)) {
+          if (open > close) {
             next += ")".repeat(open - close);
             changes.push("Une parenthèse fermante manquait dans l'appel à print().");
           }
