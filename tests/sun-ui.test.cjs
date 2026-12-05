@@ -72,7 +72,7 @@ test("Les réponses affichent le code, les sources et échappent le contenu", ()
 });
 
 test("Le Service Worker utilise le cache actualisé", () => {
-  assert.match(sw, /academique-shell-v37/);
+  assert.match(sw, /academique-shell-v38/);
   assert.match(sw, /knowledge\/catalog\.json/);
   assert.match(sw, /knowledge\/french-math-foundations\.md/);
 });
@@ -176,6 +176,7 @@ test("Le corpus français fournit entre 10 000 et 50 000 formulations uniques ut
   assert.ok(html.indexOf('src="./sun-language-corpus.js"') < html.indexOf('src="./sun-brain.js"'));
   assert.ok(sw.includes("./sun-language-corpus.js"));
   assert.ok(brain.includes("phraseCorpusEngine.match(query)"));
+  assert.equal(corpus.stats.version, "1.1.0");
   assert.ok(corpus.stats.phrases >= 10000 && corpus.stats.phrases <= 50000);
   assert.equal(corpus.stats.unique, corpus.stats.phrases);
   assert.ok(corpus.stats.concepts >= 200);
