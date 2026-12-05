@@ -6,6 +6,7 @@
   const responseEngine = window.SunResponse || null;
   const reasoningEngine = window.SunReasoning || null;
   const advancedLanguageEngine = window.SunLanguage || null;
+  const phraseCorpusEngine = window.SunLanguageCorpus || null;
   const generatorEngine = window.SunGenerator ? window.SunGenerator.create() : null;
   const learningEngine = window.SunLearning && generatorEngine
     ? window.SunLearning.create(generatorEngine) : null;
@@ -416,6 +417,33 @@
     const confidence = Math.max(0, Math.min(1, best.confidence * evidenceFactor * marginFactor));
     const accepted = evidenceCoverage >= 0.2 && confidence >= 0.12 &&
       (margin >= 0.012 || evidenceCoverage >= 0.7);
+    const phraseMatch = phraseCorpusEngine && typeof phraseCorpusEngine.match === "function"
+      ? phraseCorpusEngine.match(s) : null;
+    // Le corpus sert de seconde voie de reconnaissance, jamais de preuve factuelle.
+    if (!accepted && phraseMatch && phraseMatch.accepted && labels.includes(phraseMatch.label)) {
+      return {
+        intent: phraseMatch.label,
+        candidateIntent: phraseMatch.label,
+        confidence: Number(Math.min(0.58, Math.max(0.22, phraseMatch.confidence * 0.8)).toFixed(4)),
+        rawConfidence: 0,
+        margin: phraseMatch.margin || 0,
+        evidenceCoverage: phraseMatch.queryCoverage || 0,
+        exactTokenCoverage: 0,
+        subwordTokenCoverage: 0,
+        exactTokenCount: 0,
+        approximateTokenCount: 0,
+        accepted: true,
+        reason: "generated-phrase-corpus",
+        kind: "topic",
+        recognitionSource: "phrase-corpus",
+        phraseCorpus: {
+          phrase: phraseMatch.phrase || null,
+          concept: phraseMatch.concept || null,
+          intent: phraseMatch.intent || null,
+          score: phraseMatch.score || 0
+        }
+      };
+    }
     return {
       intent: accepted ? best.label : null,
       candidateIntent: best.label,
@@ -922,7 +950,8 @@
       total: totalDocuments,
       sections: sections.length,
       failed,
-      localDocuments: localDocuments.size
+      localDocuments: localDocuments.size,
+      phraseCorpus: phraseCorpusEngine ? phraseCorpusEngine.stats : null
     };
   }
 
@@ -1150,6 +1179,16 @@
   function retrieveDocs(query) {
     if (!searchIndex.length) return null;
     const queryData = getQueryTerms(query);
+    const phraseMatch = phraseCorpusEngine && typeof phraseCorpusEngine.match === "function"
+      ? phraseCorpusEngine.match(query) : null;
+    if (phraseMatch && phraseMatch.accepted) {
+      (phraseMatch.terms || []).forEach(token => {
+        const key = canonicalToken(token);
+        if (key.length > 2 && !STOP_QUERY_WORDS.has(key) && !queryData.base.includes(key)) {
+          queryData.weighted.set(key, Math.max(queryData.weighted.get(key) || 0, 0.46));
+        }
+      });
+    }
     const memoryMatches = memoryEngine
       ? memoryEngine.recall(query, { limit: 3 }).filter(item => item.score >= 0.25)
       : [];
@@ -2133,7 +2172,8 @@
         neuralMargin: prediction.margin,
         linguisticAnalysis: languageEngine ? languageEngine.analyze(query) : null,
         advancedLinguisticAnalysis: advancedLanguageEngine
-          ? advancedLanguageEngine.analyze(query, history) : null
+          ? advancedLanguageEngine.analyze(query, history) : null,
+        phraseCorpusMatch: phraseCorpusEngine ? phraseCorpusEngine.match(query) : null
       };
     },
     modelInfo: {
@@ -2152,6 +2192,7 @@
       responseTokenizer: responseEngine ? "french-word-and-punctuation-tokenizer" : "unavailable",
       reasoningPlanner: responseEngine ? "question-decomposition-evidence-grouping-contradiction-check" : "unavailable",
       advancedLanguageAnalysis: advancedLanguageEngine ? advancedLanguageEngine.version : "unavailable",
+      phraseCorpus: phraseCorpusEngine ? phraseCorpusEngine.stats : { available: false },
       generationArchitecture: generatorEngine ? "3-token-context-embedding-mlp" : "unavailable",
       freeGeneration: generatorEngine ? "local-next-token-neural-draft" : "unavailable",
       learningMode: learningEngine ? "human-approved-examples-with-replay-training" : "unavailable",
