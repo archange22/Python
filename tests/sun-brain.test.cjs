@@ -916,6 +916,10 @@ test("SUN expose le corpus de formulations dans ses diagnostics et sa recherche"
   assert.equal(corrected.intent, "topic_python");
   assert.equal(corrected.recognitionSource, "phrase-corpus");
 
+  const guidedMath = brain.classifyIntent("Peux tu m'aider avec les fractions ?");
+  assert.equal(guidedMath.intent, "topic_math");
+  assert.equal(guidedMath.recognitionSource, "phrase-corpus");
+
   const result = brain.searchDocuments("Comment utiliser les boucles while en Python ?");
   assert.ok(result && result.best);
   assert.equal(result.best.section.path, "courses/python/lesson-06.md");
