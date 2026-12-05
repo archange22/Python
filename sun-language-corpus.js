@@ -43,7 +43,7 @@
       "sélecteurs CSS", "mise en page CSS", "JavaScript", "fonctions JavaScript",
       "événements JavaScript", "DOM", "fetch et requêtes HTTP", "API Web",
       "asynchronisme JavaScript", "promesses JavaScript", "responsive design",
-      "accessibilité Web", "applications Web progressives",
+      "accessibilité Web", "site Web responsive", "interface Web mobile", "applications Web progressives",
       "stockage local du navigateur", "Service Worker", "mise en cache Web",
       "sécurité Web"
     ],
@@ -92,7 +92,8 @@
       "ponctuation", "vocabulaire français", "synonymes", "antonymes", "homonymes",
       "accord du participe passé", "accord sujet verbe",
       "propositions subordonnées", "traduction français anglais",
-      "vocabulaire anglais", "prononciation anglaise", "expressions idiomatiques",
+      "vocabulaire anglais", "prononciation anglaise", "expressions idiomatiques", "correction de fautes", "faute d'orthographe",
+      "correction de phrase", "erreurs de grammaire", "correction de texte",
       "construction d'une phrase"
     ],
     topic_writing: [
@@ -202,9 +203,28 @@
       .replace(/\bcv\b/g, "ca va").replace(/\bstp\b/g, "s il te plait")
       .replace(/[^a-z0-9+#]+/g, " ").replace(/\s+/g, " ").trim();
   }
+  const LEMMAS = new Map(Object.entries({
+    fonctions:"fonction", variables:"variable", conditions:"condition", boucles:"boucle",
+    listes:"liste", dictionnaires:"dictionnaire", neurones:"neurone", artificiels:"artificiel",
+    artificielles:"artificielle", reseaux:"reseau", fractions:"fraction", pourcentages:"pourcentage",
+    equations:"equation", statistiques:"statistique", probabilites:"probabilite", experiences:"experience",
+    donnees:"donnee", modeles:"modele", parametres:"parametre", couches:"couche",
+    fichiers:"fichier", documents:"document", sources:"source", citations:"citation",
+    devoirs:"devoir", revisions:"revision", examens:"examen", lecons:"lecon",
+    phrases:"phrase", fautes:"faute", erreurs:"erreur", expressions:"expression",
+    antonymes:"antonyme", applications:"application", interfaces:"interface",
+    balises:"balise", formulaires:"formulaire", evenements:"evenement",
+    roles:"role", salons:"salon", serveurs:"serveur", bots:"bot"
+  }));
+  const KEEP_FINAL_S = new Set(["temps","cours","corps","plus","moins","sous","dans","apres","tres","fois","pays"]);
+  function lemma(token) {
+    if (LEMMAS.has(token)) return LEMMAS.get(token);
+    if (token.length > 5 && token.endsWith("s") && !KEEP_FINAL_S.has(token)) return token.slice(0,-1);
+    return token;
+  }
   function tokenize(value) {
     return Array.from(new Set(normalize(value).split(" ")
-      .filter(token => token.length > 1 && !STOP.has(token))));
+      .filter(token => token.length > 1 && !STOP.has(token)).map(lemma)));
   }
 
   const entries = [];
