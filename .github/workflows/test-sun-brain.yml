@@ -8,6 +8,8 @@ on:
       - "sun-understanding.js"
       - "sun-language.js"
       - "sun-generator.js"
+      - "sun-training-corpus.js"
+      - "sun-autoregressive.js"
       - "sun-learning.js"
       - "sun-memory.js"
       - "sun-evidence.js"
@@ -20,7 +22,8 @@ on:
       - "tests/sun-brain.test.cjs"
       - "tests/sun-reasoning.test.cjs"
       - "tests/sun-classifier-evaluation.test.cjs"
-      - "tests/sun-generation.test.cjs"
+      - "tests/sun-generation.test.cjs tests/sun-autoregressive.test.cjs"
+      - "tests/sun-autoregressive.test.cjs"
       - "courses/**/*.md"
       - "knowledge/**/*.md"
       - "knowledge/**/*.json"
@@ -36,6 +39,8 @@ on:
       - "sun-understanding.js"
       - "sun-language.js"
       - "sun-generator.js"
+      - "sun-training-corpus.js"
+      - "sun-autoregressive.js"
       - "sun-learning.js"
       - "sun-memory.js"
       - "sun-evidence.js"
@@ -49,6 +54,7 @@ on:
       - "tests/sun-reasoning.test.cjs"
       - "tests/sun-classifier-evaluation.test.cjs"
       - "tests/sun-generation.test.cjs"
+      - "tests/sun-autoregressive.test.cjs"
       - "courses/**/*.md"
       - "knowledge/**/*.md"
       - "knowledge/**/*.json"
@@ -96,6 +102,8 @@ jobs:
           node --check sun-understanding.js
           node --check sun-language.js
           node --check sun-generator.js
+          node --check sun-training-corpus.js
+          node --check sun-autoregressive.js
           node --check sun-learning.js
           node --check sun-ia.js
           node --check app.js
