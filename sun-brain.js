@@ -2097,11 +2097,6 @@
           ". Aucun ancien MLP/RNN ne sera utilisé.";
       }
     }
-    // Les calculs exacts restent un outil spécialisé, pas un générateur de secours.
-    if (reasoningEngine && reasoningEngine.tryAnswer) {
-      const solved = reasoningEngine.tryAnswer(message);
-      if (solved) return reasoningEngine.format(solved);
-    }
     if (!window.SunV1Bridge) {
       return "Le moteur Transformer SUN V1 est indisponible. Aucun ancien MLP/RNN ne sera utilisé.";
     }
