@@ -198,7 +198,7 @@ test("Le moteur de raisonnement est chargé avant Sun Brain et disponible hors c
   assert.ok(html.indexOf('src="./sun-reasoning.js"') < html.indexOf('src="./sun-brain.js"'));
   assert.ok(sw.includes("./sun-reasoning.js"));
   assert.ok(brain.includes("reasoningEngine.tryAnswer(message)"));
-  assert.ok(reasoning.includes("version: '0.6.0'"));
+  assert.ok(reasoning.includes("version: '0.7.0'"));
   const engine = require("../sun-reasoning.js");
   const result = engine.selfTest();
   assert.equal(result.failed, 0, JSON.stringify(result.failures));
