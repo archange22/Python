@@ -1,4 +1,4 @@
-const STATIC_CACHE = "academique-shell-v37";
+const STATIC_CACHE = "academique-shell-v38";
 const PDF_CACHE = "academique-pdf-v2";
 const APP_FILES = [
   "./",
