@@ -209,7 +209,7 @@
         .map(item=>[String(item[0]).slice(0,700),String(item[1]).slice(0,1200)]).slice(-80);
       if(Array.isArray(trainingOptions&&trainingOptions.corpus)) {
         const seenCorpus=new Set();
-        extraCorpus=trainingOptions.corpus.map(value=>String(value||"").replace(/\\s+/g," ").trim())
+        extraCorpus=trainingOptions.corpus.map(value=>String(value||"").replace(/\s+/g," ").trim())
           .filter(value=>value.length>=35 && value.length<=260)
           .filter(value=>{const key=value.toLocaleLowerCase("fr");if(seenCorpus.has(key))return false;seenCorpus.add(key);return true;})
           .slice(0,120);
