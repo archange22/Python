@@ -24,8 +24,18 @@
     }
     function train() {
       if(!generator)return {trained:false,reason:"generator-unavailable"};
-      // Replay the seed corpus on every update to reduce catastrophic forgetting.
-      return generator.train(examples.map(item=>[item.question,item.answer]));
+      // Replay approved examples alongside reviewed local course text.
+      let corpus = [];
+      try {
+        corpus = typeof opts.corpusProvider === "function" ? opts.corpusProvider() : [];
+      } catch (_) {
+        corpus = [];
+      }
+      return generator.train(examples.map(item=>[item.question,item.answer]), {
+        corpus: Array.isArray(corpus) ? corpus : [],
+        epochs: 4,
+        learningRate: 0.012
+      });
     }
     function teach(question,answer,approved) {
       const q=String(question||"").trim(),a=String(answer||"").trim();
