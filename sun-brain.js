@@ -2009,7 +2009,9 @@
     const result = retrieveDocs(query);
     if (!result) {
       if (generatorEngine) {
-        generatorEngine.train([], {
+        generatorEngine.train(
+          learningEngine ? learningEngine.list().map(item => [item.question, item.answer]) : [],
+          {
           corpus: collectGenerationCorpus(),
           epochs: 6,
           learningRate: 0.012
