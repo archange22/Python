@@ -184,7 +184,7 @@ test("Le corpus français fournit entre 10 000 et 50 000 formulations uniques ut
   assert.equal(corpus.match("comment faire un site web responsive").label, "topic_web");
   assert.equal(corpus.match("explique les fractions simplement").label, "topic_math");
   assert.equal(corpus.match("je veux comprendre les neurones artificiels").label, "topic_ia");
-  assert.equal(corpus.match("bonjour").accepted, undefined);
+  assert.equal(corpus.match("bonjour"), null);
 });
 
 test("Le moteur de raisonnement est chargé avant Sun Brain et disponible hors connexion", () => {
