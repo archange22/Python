@@ -8,8 +8,10 @@
   const advancedLanguageEngine = window.SunLanguage || null;
   const phraseCorpusEngine = window.SunLanguageCorpus || null;
   const generatorEngine = window.SunGenerator ? window.SunGenerator.create() : null;
+  const autoregressiveEngine = window.SunAutoregressive
+    ? window.SunAutoregressive.create({ corpusProvider: collectGenerationCorpus }) : null;
   const learningEngine = window.SunLearning && generatorEngine
-    ? window.SunLearning.create(generatorEngine) : null;
+    ? window.SunLearning.create(generatorEngine, { corpusProvider: collectGenerationCorpus }) : null;
   const paths = [
     "courses/ia/lesson-01.md", "courses/ia/lesson-02.md",
     "courses/ia/lesson-03.md", "courses/ia/lesson-04.md", "courses/ia/lesson-05.md", "courses/ia/lesson-06.md", "courses/ia/lesson-07.md", "courses/ia/lesson-08.md", "courses/ia/lesson-09.md", "courses/ia/lesson-10.md",
@@ -2002,19 +2004,25 @@
         output.push(sentence);
       });
     });
-    return output.slice(0, 32);
+    return output.slice(0, 256);
   }
 
   function searchDocs(query) {
     const result = retrieveDocs(query);
     if (!result) {
+      const approvedPairs = learningEngine
+        ? learningEngine.list().map(item => [item.question, item.answer]) : [];
+      const trainingCorpus = collectGenerationCorpus();
+      if (autoregressiveEngine) {
+        autoregressiveEngine.train(approvedPairs, {
+          corpus: trainingCorpus, epochs: 1, learningRate: 0.01
+        });
+        // Le nouveau modèle reste expérimental : le brouillon n'est pas présenté comme réponse.
+        autoregressiveEngine.generate(query);
+      }
       if (generatorEngine) {
-        generatorEngine.train(
-          learningEngine ? learningEngine.list().map(item => [item.question, item.answer]) : [],
-          {
-          corpus: collectGenerationCorpus(),
-          epochs: 4,
-          learningRate: 0.012
+        generatorEngine.train(approvedPairs, {
+          corpus: trainingCorpus, epochs: 4, learningRate: 0.012
         });
       }
       if (learningEngine) learningEngine.prepare();
@@ -2179,18 +2187,40 @@
     generateFromEvidence: (query, type, evidence) => responseEngine ? responseEngine.generate({ query, type, evidence }) : null,
     generateFreeText: (query, options) => {
       if (learningEngine) learningEngine.prepare();
+      if (autoregressiveEngine) {
+        const pairs = learningEngine
+          ? learningEngine.list().map(item => [item.question, item.answer]) : [];
+        autoregressiveEngine.train(pairs, {
+          corpus: collectGenerationCorpus(), epochs: 1, learningRate: 0.01
+        });
+        const experimental = autoregressiveEngine.generate(query, options);
+        if (experimental.accepted) return experimental;
+      }
       return generatorEngine ? generatorEngine.generate(query, options)
         : { accepted:false, reason:"generator-unavailable", text:"" };
     },
     learnFromExample: (question, answer, approved) => learningEngine
       ? learningEngine.teach(question, answer, approved)
       : { saved:false, reason:"learning-unavailable" },
-    trainGenerationModel: () => learningEngine ? learningEngine.train()
-      : generatorEngine ? generatorEngine.train([]) : { trained:false, reason:"generator-unavailable" },
+    trainGenerationModel: () => {
+      const pairs = learningEngine
+        ? learningEngine.list().map(item => [item.question, item.answer]) : [];
+      const legacy = learningEngine ? learningEngine.train()
+        : generatorEngine ? generatorEngine.train(pairs, { corpus: collectGenerationCorpus(), epochs: 4, learningRate: 0.012 })
+        : { trained:false, reason:"generator-unavailable" };
+      const autoregressive = autoregressiveEngine
+        ? autoregressiveEngine.train(pairs, { corpus: collectGenerationCorpus(), epochs: 4, learningRate: 0.01 })
+        : { trained:false, reason:"autoregressive-unavailable" };
+      return { legacy, autoregressive };
+    },
     learningStatus: () => learningEngine ? learningEngine.status()
       : { available:false, reason:"learning-unavailable" },
     generationStatus: () => generatorEngine ? generatorEngine.status()
       : { available:false, reason:"generator-unavailable" },
+    autoregressiveGenerationStatus: () => autoregressiveEngine ? autoregressiveEngine.status()
+      : { available:false, reason:"autoregressive-unavailable" },
+    evaluateAutoregressiveGeneration: () => autoregressiveEngine ? autoregressiveEngine.evaluate()
+      : { available:false, reason:"autoregressive-unavailable" },
     recognizeTopic,
     status,
     analyzeQuestion: (query, history) => {
@@ -2232,8 +2262,8 @@
       reasoningPlanner: responseEngine ? "question-decomposition-evidence-grouping-contradiction-check" : "unavailable",
       advancedLanguageAnalysis: advancedLanguageEngine ? advancedLanguageEngine.version : "unavailable",
       phraseCorpus: phraseCorpusEngine ? phraseCorpusEngine.stats : { available: false },
-      generationArchitecture: generatorEngine ? "3-token-context-embedding-mlp" : "unavailable",
-      freeGeneration: generatorEngine ? "local-next-token-neural-draft" : "unavailable",
+      generationArchitecture: autoregressiveEngine ? "causal-vanilla-rnn-bpe-experimental-with-legacy-mlp-fallback" : (generatorEngine ? "3-token-context-embedding-mlp" : "unavailable"),
+      freeGeneration: autoregressiveEngine ? "experimental-causal-rnn-with-quality-gate-and-legacy-fallback" : (generatorEngine ? "local-next-token-neural-draft" : "unavailable"),
       learningMode: learningEngine ? "human-approved-examples-with-replay-training" : "unavailable",
       automaticConversationTraining: false
     }
