@@ -5,6 +5,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { before, test } = require("node:test");
+const codeModule = require("../sun-code.js");
+const deliberationModule = require("../sun-deliberation.js");
 
 const ROOT = path.resolve(__dirname, "..");
 const DOCUMENTS = [
@@ -159,6 +161,8 @@ function createBrain() {
   const evidenceSource = fs.readFileSync(path.join(ROOT, "sun-evidence.js"), "utf8");
   const responseSource = fs.readFileSync(path.join(ROOT, "sun-response.js"), "utf8");
   const reasoningSource = fs.readFileSync(path.join(ROOT, "sun-reasoning.js"), "utf8");
+  const codeSource = fs.readFileSync(path.join(ROOT, "sun-code.js"), "utf8");
+  const deliberationSource = fs.readFileSync(path.join(ROOT, "sun-deliberation.js"), "utf8");
   const phraseCorpusSource = fs.readFileSync(path.join(ROOT, "sun-language-corpus.js"), "utf8");
   const window = { localStorage };
   const sandbox = { window, self: window, localStorage, fetch: localFetch, URL, TextDecoder };
@@ -173,6 +177,8 @@ function createBrain() {
   vm.runInNewContext(evidenceSource, sandbox, { filename: "sun-evidence.js", timeout: 10000 });
   vm.runInNewContext(responseSource, sandbox, { filename: "sun-response.js", timeout: 10000 });
   vm.runInNewContext(reasoningSource, sandbox, { filename: "sun-reasoning.js", timeout: 10000 });
+  vm.runInNewContext(codeSource, sandbox, { filename: "sun-code.js", timeout: 10000 });
+  vm.runInNewContext(deliberationSource, sandbox, { filename: "sun-deliberation.js", timeout: 10000 });
   vm.runInNewContext(phraseCorpusSource, sandbox, { filename: "sun-language-corpus.js", timeout: 10000 });
   vm.runInNewContext(source, sandbox, {
     filename: "sun-brain.js",
@@ -923,4 +929,39 @@ test("SUN expose le corpus de formulations dans ses diagnostics et sa recherche"
   const result = brain.searchDocuments("Comment utiliser les boucles while en Python ?");
   assert.ok(result && result.best);
   assert.equal(result.best.section.path, "courses/python/lesson-06.md");
+});
+
+
+test("SUN explique les fonctions, le produit nul et les sorties Python", async () => {
+  const functionAnswer = await brain.reply("f(3):7x+2-9", []);
+  assert.match(functionAnswer, /f\(3\)\s*=\s*14/);
+  assert.match(functionAnswer, /On remplace x par 3/);
+  assert.match(functionAnswer, /Vérification/);
+
+  const zeroAnswer = await brain.reply("Pourquoi est-il impossible de multiplier par 0 ?", []);
+  assert.match(zeroAnswer, /n’est pas impossible/);
+  assert.match(zeroAnswer, /a × 0 = 0/);
+
+  const zeroProduct = await brain.reply("multiplie 3 par 0", []);
+  assert.match(zeroProduct, /0/);
+  assert.match(zeroProduct, /Vérification/);
+
+  const printAnswer = await brain.reply('print("bonjour")', []);
+  assert.match(printAnswer, /Sortie : bonjour/);
+  assert.match(printAnswer, /print\(\)/);
+});
+
+test("Le module de code sûr et le planificateur de délibération passent leurs autotests", () => {
+  const result = codeModule.selfTest();
+  assert.equal(result.failed, 0, JSON.stringify(result.failures));
+  assert.equal(deliberationModule.maxPasses, 3);
+  const plan = deliberationModule.plan("Explique les fonctions puis les variables en Python", {
+    analyze: () => ({
+      subquestions: [{ text: "Explique les fonctions" }, { text: "les variables en Python" }],
+      concepts: [], questionType: "explanation", conceptIds: ["function"], needsContext: false,
+      isMultiPartQuestion: true
+    })
+  });
+  assert.equal(plan.isMultiPart, true);
+  assert.equal(plan.alternatives.length, 2);
 });
