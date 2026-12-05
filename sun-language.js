@@ -124,7 +124,13 @@
     const refersToPrevious=referencePattern.test(normalized) || (words.length<=5 && /\b(et|avec|pour|dans)\b/.test(normalized));
     let previousTopic=null;
     if (refersToPrevious && Array.isArray(history)) {
-      const previous=history.slice().reverse().find(item=>item && typeof item.content==="string" && item.content.trim());
+      // The last user request is the strongest topic anchor for a follow-up.
+      // Fall back to the last non-empty turn only when no user turn is available.
+      const previous=history.slice().reverse().find(item=>
+        item && item.role==="user" && typeof item.content==="string" && item.content.trim()
+      ) || history.slice().reverse().find(item=>
+        item && typeof item.content==="string" && item.content.trim()
+      );
       if (previous) {
         const prior=BASE && BASE.analyze ? BASE.analyze(previous.content) : null;
         previousTopic=prior && prior.concepts && prior.concepts.length
