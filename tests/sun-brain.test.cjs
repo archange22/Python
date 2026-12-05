@@ -910,6 +910,12 @@ test("SUN expose le corpus de formulations dans ses diagnostics et sa recherche"
   assert.equal(analysis.phraseCorpusMatch.label, "topic_python");
   assert.equal(analysis.phraseCorpusMatch.accepted, true);
 
+  const corrected = brain.classifyIntent(
+    "J'aimerais que tu m'expliques les boucles en utilisant des mots très simples."
+  );
+  assert.equal(corrected.intent, "topic_python");
+  assert.equal(corrected.recognitionSource, "phrase-corpus");
+
   const result = brain.searchDocuments("Comment utiliser les boucles while en Python ?");
   assert.ok(result && result.best);
   assert.equal(result.best.section.path, "courses/python/lesson-06.md");
