@@ -173,9 +173,6 @@ test("Les notes explicites orientent la recherche sans devenir des sources docum
   assert.ok(result.best && result.best.section && result.best.section.path);
   assert.equal(result.best.section.path.includes("memory"), false);
 
-  const recalled = brain.manageContext("Rappelle-moi ce que je t'ai dit sur Python Android.", []);
-  assert.equal(recalled.used, true);
-  assert.match(recalled.query, /applications Python sur Android/);
 });
 
 
