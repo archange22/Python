@@ -2015,6 +2015,7 @@
       : { alternatives: [], maxPasses: 1 };
     let usedQuery = query;
     let result = retrieveDocs(query);
+    let passesAttempted = 1;
 
     // Recherche progressive : au maximum trois passes au total (question initiale + deux reformulations).
     // Une réponse déjà bien couverte n'est pas ralentie par des recherches inutiles.
@@ -2024,6 +2025,7 @@
       let bestScore = deliberationEngine && result
         ? deliberationEngine.score(result) : (result ? result.coverage * 10 : -1);
       for (const alternative of plan.alternatives.slice(0, 2)) {
+        passesAttempted += 1;
         const candidate = retrieveDocs(alternative);
         if (!candidate) continue;
         const candidateScore = deliberationEngine
@@ -2061,7 +2063,10 @@
           draft.text +
           "\n\nLimite : cette génération reste expérimentale. Vérifie les faits importants avec une source fiable.";
       }
-      return "Après plusieurs analyses et reformulations locales, je n’ai pas trouvé de passage suffisamment fiable dans les cours. Précise le langage, la notion ou l'étape qui te bloque, ou fournis un document. Je préfère reconnaître cette limite plutôt que d'inventer une réponse.";
+      const retryNotice = passesAttempted > 1
+        ? "Après " + passesAttempted + " passes de recherche locale, je n’ai pas trouvé de passage suffisamment fiable dans les cours. "
+        : "Je n’ai pas trouvé de passage suffisamment fiable dans les cours. ";
+      return retryNotice + "Précise le langage, la notion ou l'étape qui te bloque, ou fournis un document. Je préfère reconnaître cette limite plutôt que d'inventer une réponse.";
     }
     const type = detectQuestionType(usedQuery);
     if (type === "explanation" &&
