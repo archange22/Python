@@ -1,7 +1,7 @@
 (function (root) {
   "use strict";
-  const VERSION = "1.0.0";
-  const STORAGE_KEY = "sun-neural-generator-v1";
+  const VERSION = "1.1.0";
+  const STORAGE_KEY = "sun-neural-generator-v2";
   const BOS = "<bos>", UNK = "<unk>", EOS = "<eos>";
   const EMBED = 12, HIDDEN = 32, CONTEXT = 3;
   const SEED_PAIRS = [
@@ -60,12 +60,16 @@
     const sum=exps.reduce((a,b)=>a+b,0)||1;
     return exps.map(value=>value/sum);
   }
-  function makeSequences(extraPairs) {
+  function makeSequences(extraPairs, extraCorpus) {
     const pairs=SEED_PAIRS.concat(Array.isArray(extraPairs)?extraPairs:[]);
     const sequences=pairs.map(([question,answer]) =>
       [BOS,"question"].concat(tokenize(question),["réponse"],tokenize(answer),[EOS])
     );
     GENERAL_CORPUS.forEach(sentence => sequences.push([BOS,BOS].concat(tokenize(sentence),[EOS])));
+    (Array.isArray(extraCorpus)?extraCorpus:[]).forEach(sentence => {
+      const tokens=tokenize(sentence);
+      if(tokens.length>=7 && tokens.length<=42) sequences.push([BOS,BOS].concat(tokens,[EOS]));
+    });
     return sequences;
   }
   function buildDataset(sequences) {
@@ -180,6 +184,7 @@
     const opts=options||{};
     const storage=opts.storage || root.localStorage || null;
     let extraPairs=[];
+    let extraCorpus=[];
     let data=null,model=null,signature="",report=null;
     function readSaved() {
       try { return storage ? JSON.parse(storage.getItem(STORAGE_KEY)||"null") : null; }
@@ -202,7 +207,14 @@
       const additional=Array.isArray(pairs)?pairs:[];
       extraPairs=additional.filter(item=>Array.isArray(item)&&item.length>=2)
         .map(item=>[String(item[0]).slice(0,700),String(item[1]).slice(0,1200)]).slice(-80);
-      const sequences=makeSequences(extraPairs);
+      if(Array.isArray(trainingOptions&&trainingOptions.corpus)) {
+        const seenCorpus=new Set();
+        extraCorpus=trainingOptions.corpus.map(value=>String(value||"").replace(/\\s+/g," ").trim())
+          .filter(value=>value.length>=35 && value.length<=260)
+          .filter(value=>{const key=value.toLocaleLowerCase("fr");if(seenCorpus.has(key))return false;seenCorpus.add(key);return true;})
+          .slice(0,120);
+      }
+      const sequences=makeSequences(extraPairs,extraCorpus);
       const built=buildDataset(sequences);
       const newSignature=hash(sequences.map(seq=>seq.join(" ")).join("\n")).toString(16)+"|"+built.vocab.length;
       data=built; signature=newSignature;
@@ -214,7 +226,7 @@
       }
       model=initModel(built.vocab.length,hash(newSignature));
       const random=randomFor(hash(newSignature)^0x9e3779b9);
-      const maxEpochs=Math.max(4,Math.min(24,Number(trainingOptions&&trainingOptions.epochs)||16));
+      const maxEpochs=Math.max(4,Math.min(24,Number(trainingOptions&&trainingOptions.epochs)||12));
       const rate=Math.max(.006,Math.min(.05,Number(trainingOptions&&trainingOptions.learningRate)||.022));
       let bestLoss=Infinity,best=cloneModel(model),bestEpoch=0,stale=0,epochs=0;
       for(let epoch=1;epoch<=maxEpochs;epoch++){
@@ -230,13 +242,14 @@
       report={
         epochs, bestEpoch, validationLoss:Number(bestLoss.toFixed(4)),
         trainingSamples:built.train.length,validationSamples:built.validation.length,
-        vocabulary:built.vocab.length,optimizer:"clipped-sgd-with-l2-regularization",
+        vocabulary:built.vocab.length,corpusSentences:extraCorpus.length,
+        optimizer:"clipped-sgd-with-l2-regularization",
         architecture:"3-token-context-embedding-mlp"
       };
       const savedSuccessfully=save();
       return {trained:true,loaded:false,epochs,bestEpoch,validationLoss:report.validationLoss,
         trainingSamples:built.train.length,validationSamples:built.validation.length,
-        vocabulary:built.vocab.length,saved:savedSuccessfully};
+        vocabulary:built.vocab.length,corpusSentences:extraCorpus.length,saved:savedSuccessfully};
     }
     function generate(prompt,generationOptions) {
       const query=String(prompt||"").trim();
@@ -288,6 +301,7 @@
       return {version:VERSION,trained:Boolean(model),vocabulary:data?data.vocab.length:0,
         parameters:model?model.embeddings.length*EMBED+HIDDEN*CONTEXT*EMBED+HIDDEN+model.w2.length*HIDDEN+model.b2.length:0,
         report:report,seedPairs:SEED_PAIRS.length,localExamples:extraPairs.length,
+        corpusSentences:extraCorpus.length,
         architecture:"3-token-context-embedding-mlp",training:"local-backpropagation"};
     }
     return Object.freeze({version:VERSION,train,generate,status});
