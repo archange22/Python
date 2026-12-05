@@ -147,6 +147,9 @@ test("Le corpus documentaire alimente la génération libre et reste présent ap
   assert.equal(training.trained, true);
   assert.equal(training.corpusSentences, 3);
   assert.equal(generator.status().corpusSentences, 3);
+  const reloaded = generator.train([], { corpus });
+  assert.equal(reloaded.loaded, true);
+  assert.equal(reloaded.corpusSentences, 3);
 
   const learning = window.SunLearning.create(generator, { storage: localStorage });
   const taught = learning.teach(
