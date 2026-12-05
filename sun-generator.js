@@ -222,7 +222,7 @@
       if(saved && saved.version===VERSION && saved.signature===newSignature &&
           validModel(saved.model,built.vocab.length)){
         model=saved.model;report=saved.report||null;
-        return {trained:true,loaded:true,epochs:0,vocabulary:built.vocab.length,trainingSamples:built.train.length,validationSamples:built.validation.length,validationLoss:report&&report.validationLoss};
+        return {trained:true,loaded:true,epochs:0,vocabulary:built.vocab.length,trainingSamples:built.train.length,validationSamples:built.validation.length,corpusSentences:extraCorpus.length,validationLoss:report&&report.validationLoss};
       }
       model=initModel(built.vocab.length,hash(newSignature));
       const random=randomFor(hash(newSignature)^0x9e3779b9);
