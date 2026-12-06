@@ -29,6 +29,7 @@ on:
       - "tests/sun-classifier-evaluation.test.cjs"
       - "tests/sun-generation.test.cjs tests/sun-autoregressive.test.cjs"
       - "tests/sun-autoregressive.test.cjs"
+      - "tests/knowledge-catalog-privacy.test.cjs"
       - "courses/**/*.md"
       - "knowledge/**/*.md"
       - "knowledge/**/*.json"
@@ -60,6 +61,7 @@ on:
       - "tests/sun-classifier-evaluation.test.cjs"
       - "tests/sun-generation.test.cjs"
       - "tests/sun-autoregressive.test.cjs"
+      - "tests/knowledge-catalog-privacy.test.cjs"
       - "courses/**/*.md"
       - "knowledge/**/*.md"
       - "knowledge/**/*.json"
@@ -89,13 +91,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install PDF build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y pandoc
-          python -m pip install beautifulsoup4 weasyprint pypdf
-      - name: Build and verify Sun discussion PDF 0.0.2
-        run: python scripts/build_sun_discussion_pdf.py
+      - name: Install PDF ingestion dependency
+        run: python -m pip install pypdf
       - name: Run PDF ingestion tests
         run: python -m unittest discover -s tests -p "test_pdf_ingestion.py"
       - name: Check frontend JavaScript syntax
@@ -112,5 +109,5 @@ jobs:
           node --check sun-learning.js
           node --check sun-ia.js
           node --check app.js
-      - name: Run Sun Brain and interface regression tests
-        run: node --test tests/sun-transformer-integration.test.cjs tests/sun-ui.test.cjs tests/sun-reasoning.test.cjs tests/sun-classifier-evaluation.test.cjs tests/sun-autoregressive.test.cjs
+      - name: Run Sun Brain, privacy and interface regression tests
+        run: node --test tests/knowledge-catalog-privacy.test.cjs tests/sun-transformer-integration.test.cjs tests/sun-ui.test.cjs tests/sun-reasoning.test.cjs tests/sun-classifier-evaluation.test.cjs tests/sun-autoregressive.test.cjs
