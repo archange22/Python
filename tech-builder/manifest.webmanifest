@@ -1,0 +1,19 @@
+{
+  "name": "TECH BUILDER — Formation personnelle",
+  "short_name": "TECH BUILDER",
+  "description": "Apprendre, pratiquer et construire des compétences réelles.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f4ed",
+  "theme_color": "#f7f4ed",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
