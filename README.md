@@ -8,7 +8,8 @@ L'ancien contenu du dépôt a été conservé dans [corbeille/](./corbeille/). L
 ## Application
 - PWA mobile et hors ligne après premier chargement.
 - Cours, quiz corrigés, notes personnelles et suivi local.
-- Aucune API payante, aucun compte et aucune collecte distante.
+- Aucun service IA commercial obligatoire : les moteurs utilisent ComfyUI et Ollama auto-hébergés.
+- Les fichiers envoyés pour analyse sont transmis au backend que tu configures ; ils ne sont pas conservés par le code fourni.
 
 Ouvrir : https://archange22.github.io/Python/tech-builder/
 
