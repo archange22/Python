@@ -6,7 +6,7 @@ import httpx
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from PIL import Image
 from pypdf import PdfReader
 from docx import Document
@@ -230,7 +230,7 @@ CONTENU DU FICHIER :
 
 class OpenAIChatRequest(BaseModel):
     model: str = "gpt-6.2-sol"
-    messages: list[dict] = []
+    messages: list[dict] = Field(default_factory=list)
 
 def openai_output_text(payload: dict) -> str:
     parts = []
