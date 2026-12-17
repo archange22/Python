@@ -84,7 +84,7 @@ def comfy_workflow(req: GenerateRequest):
         "2": {"class_type": "CLIPTextEncode", "inputs": {"text": req.prompt, "clip": ["1", 1]}},
         "3": {"class_type": "CLIPTextEncode", "inputs": {"text": req.negative_prompt or "low quality, blurry, distorted", "clip": ["1", 1]}},
         "4": {"class_type": "EmptyLatentImage", "inputs": {"width": req.width, "height": req.height, "batch_size": 1}},
-        "5": {"class_type": "KSampler", "inputs": {"seed": req.seed if req.seed >= 0 else int(time.time()) % 2147483647, "steps": req.steps, "cfg": 7.0, "sampler_name": "euler", "scheduler": "normal", " denoise": 1.0, "model": ["1", 0], "positive": ["2", 0], "negative": ["3", 0], "latent_image": ["4", 0]}},
+        "5": {"class_type": "KSampler", "inputs": {"seed": req.seed if req.seed >= 0 else int(time.time()) % 2147483647, "steps": req.steps, "cfg": 7.0, "sampler_name": "euler", "scheduler": "normal", "denoise": 1.0, "model": ["1", 0], "positive": ["2", 0], "negative": ["3", 0], "latent_image": ["4", 0]}},
         "6": {"class_type": "VAEDecode", "inputs": {"samples": ["5", 0], "vae": ["1", 2]}},
         "7": {"class_type": "SaveImage", "inputs": {"filename_prefix": "tech_builder", "images": ["6", 0]}}
     }
