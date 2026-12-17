@@ -137,7 +137,7 @@ async def ollama_generate(prompt: str, image_b64: Optional[str] = None, model: O
         raise HTTPException(502, f"Ollama indisponible : {e.__class__.__name__}. Vérifie le serveur et le modèle.")
 
 @app.post("/sunuxel/image/analyze")
-async def analyze_image(file: UploadFile = File(...), question: str = Form("Décris précisément cette image.")):
+async def analyze_image(file: UploadFile = File(...), question: str = Form("Décris précisément cette image."), x_openai_api_key: Optional[str] = Header(default=None, alias="X-OpenAI-API-Key"), openai_model: str = Form("gpt-6.2-sol")):
     raw = await file.read()
     if len(raw) > MAX_FILE_BYTES:
         raise HTTPException(413, "Image trop volumineuse.")
@@ -153,8 +153,17 @@ async def analyze_image(file: UploadFile = File(...), question: str = Form("Déc
         raise
     except Exception:
         raise HTTPException(400, "Le fichier envoyé n'est pas une image valide.")
+    if x_openai_api_key:
+        answer = await call_openai_responses(x_openai_api_key, openai_model, [{
+            "role": "user",
+            "content": [
+                {"type": "input_text", "text": "Analyse cette image en français. Question : " + question[:3000]},
+                {"type": "input_image", "image_url": "data:image/jpeg;base64," + encoded}
+            ]
+        }])
+        return {"analysis": answer, "model": openai_model, "provider": "OpenAI"}
     answer = await ollama_generate("Tu es un assistant d'analyse visuelle. Réponds en français, distingue les observations certaines des incertitudes. Question : " + question, encoded, OLLAMA_VISION_MODEL)
-    return {"analysis": answer, "model": OLLAMA_VISION_MODEL}
+    return {"analysis": answer, "model": OLLAMA_VISION_MODEL, "provider": "Ollama"}
 
 def extract_file_text(filename: str, raw: bytes) -> tuple[str, str]:
     ext = Path(filename).suffix.lower()
@@ -190,7 +199,7 @@ def extract_file_text(filename: str, raw: bytes) -> tuple[str, str]:
     raise HTTPException(415, "Format non pris en charge. Utilise PDF, DOCX, TXT, MD, CSV, XLSX, PY, JS, HTML, CSS ou JSON.")
 
 @app.post("/files/analyze")
-async def analyze_file(file: UploadFile = File(...), question: str = Form("Résume ce fichier, explique les points importants et signale les éventuelles incohérences.")):
+async def analyze_file(file: UploadFile = File(...), question: str = Form("Résume ce fichier, explique les points importants et signale les éventuelles incohérences."), x_openai_api_key: Optional[str] = Header(default=None, alias="X-OpenAI-API-Key"), openai_model: str = Form("gpt-6.2-sol")):
     raw = await file.read()
     if not raw:
         raise HTTPException(400, "Le fichier est vide.")
@@ -210,8 +219,13 @@ QUESTION DE L'UTILISATEUR : {question[:3000]}
 CONTENU DU FICHIER :
 {clipped}
 """
-    answer = await ollama_generate(prompt)
-    return {"filename": file.filename, "format": kind, "analysis": answer, "characters_read": len(clipped), "truncated": len(text) > len(clipped), "model": OLLAMA_TEXT_MODEL}
+    if x_openai_api_key:
+        answer = await call_openai_responses(x_openai_api_key, openai_model, [{"role": "user", "content": prompt}])
+        provider, model = "OpenAI", openai_model
+    else:
+        answer = await ollama_generate(prompt)
+        provider, model = "Ollama", OLLAMA_TEXT_MODEL
+    return {"filename": file.filename, "format": kind, "analysis": answer, "characters_read": len(clipped), "truncated": len(text) > len(clipped), "model": model, "provider": provider}
 
 
 class OpenAIChatRequest(BaseModel):
@@ -225,7 +239,7 @@ def openai_output_text(payload: dict) -> str:
             for part in item.get("content", []):
                 if part.get("type") == "output_text":
                     parts.append(part.get("text", ""))
-    return "\\n".join(parts).strip()
+    return "\n".join(parts).strip()
 
 async def call_openai_responses(api_key: str, model: str, messages: list[dict]) -> str:
     if not api_key or len(api_key) > 512:
