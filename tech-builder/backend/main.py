@@ -98,8 +98,6 @@ async def generate(req: GenerateRequest):
     if not 1 <= req.steps <= 40:
         raise HTTPException(400, "Le nombre d'étapes doit être compris entre 1 et 40.")
     workflow = comfy_workflow(req)
-    # ComfyUI attend la clé 'denoise' sans espace.
-    workflow["5"]["inputs"]["denoise"] = workflow["5"]["inputs"].pop(" denoise")
     try:
         async with httpx.AsyncClient(timeout=30) as client:
             queued = await client.post(f"{COMFYUI_URL}/prompt", json={"prompt": workflow})
