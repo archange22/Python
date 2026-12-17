@@ -3,7 +3,7 @@ const STORE_KEY="tech-builder-v1";
 const $=id=>document.getElementById(id);
 const readStore=()=>{try{return JSON.parse(localStorage.getItem(STORE_KEY))||{}}catch(e){return {}}};
 const saveStore=value=>localStorage.setItem(STORE_KEY,JSON.stringify(value));
-const getBase=()=>String(readStore().sunuxelApiBase||"").trim().replace(/\\/+$/,"");
+const getBase=()=>String(readStore().sunuxelApiBase||"").trim().replace(/\/+$/,"");
 const getBackendKey=()=>sessionStorage.getItem("sunuxelApiKey")||"";
 const getOpenAIKey=()=>sessionStorage.getItem("sunuxelOpenAIKey")||"";
 const getModel=()=>sessionStorage.getItem("sunuxelOpenAIModel")||"gpt-6.2-sol";
@@ -17,7 +17,7 @@ async function uploadImage(file,question){const base=getBase();const form=new Fo
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function addMessage(role,text,extra=""){const welcome=document.querySelector(".welcome-message");if(welcome)welcome.remove();const node=document.createElement("div");node.className="message "+role+(extra?" "+extra:"");node.innerHTML='<div class="message-avatar">'+(role==="user"?"U":"S")+'</div><div class="message-body">'+esc(text)+'</div>';$("messages").appendChild(node);$("messages").scrollTop=$("messages").scrollHeight;return node}
 function openSettings(open){$("settings-panel").classList.toggle("open",open);$("settings-panel").hidden=!open}
-function readFormToSession(){const raw=$("backend-url").value.trim();const u=new URL(raw);if(!["https:","http:"].includes(u.protocol))throw new Error("URL du backend invalide.");if(location.protocol==="https:"&&u.protocol!=="https:")throw new Error("Le backend doit utiliser HTTPS.");const store=readStore();store.sunuxelApiBase=u.origin+u.pathname.replace(/\\/+$/,"");saveStore(store);const bk=$("backend-key").value.trim();if(bk)sessionStorage.setItem("sunuxelApiKey",bk);else sessionStorage.removeItem("sunuxelApiKey");const ok=$("openai-key").value.trim();if(ok)sessionStorage.setItem("sunuxelOpenAIKey",ok);else sessionStorage.removeItem("sunuxelOpenAIKey");const model=$("openai-model").value.trim()||"gpt-6.2-sol";sessionStorage.setItem("sunuxelOpenAIModel",model)}
+function readFormToSession(){const raw=$("backend-url").value.trim();const u=new URL(raw);if(!["https:","http:"].includes(u.protocol))throw new Error("URL du backend invalide.");if(location.protocol==="https:"&&u.protocol!=="https:")throw new Error("Le backend doit utiliser HTTPS.");const store=readStore();store.sunuxelApiBase=u.origin+u.pathname.replace(/\/+$/,"");saveStore(store);const bk=$("backend-key").value.trim();if(bk)sessionStorage.setItem("sunuxelApiKey",bk);else sessionStorage.removeItem("sunuxelApiKey");const ok=$("openai-key").value.trim();if(ok)sessionStorage.setItem("sunuxelOpenAIKey",ok);else sessionStorage.removeItem("sunuxelOpenAIKey");const model=$("openai-model").value.trim()||"gpt-6.2-sol";sessionStorage.setItem("sunuxelOpenAIModel",model)}
 function loadSettings(){const store=readStore();$("backend-url").value=store.sunuxelApiBase||"";$("backend-key").value=getBackendKey();$("openai-key").value=getOpenAIKey();$("openai-model").value=getModel();openSettings(!getOpenAIKey())}
 $("settings-toggle").addEventListener("click",()=>openSettings($("settings-panel").hidden));
 $("close-settings").addEventListener("click",()=>openSettings(false));
