@@ -6,6 +6,7 @@ on:
     paths:
       - "tech-builder/backend/**"
       - "tech-builder/assistant.*"
+      - "tech-builder/app.js"
       - "tech-builder/files.*"
       - "tech-builder/sw.js"
       - ".github/workflows/sunuxel-validation.yml"
@@ -31,5 +32,6 @@ jobs:
         run: python -m py_compile tech-builder/backend/main.py
       - name: Check JavaScript syntax
         run: |
+          node --check tech-builder/app.js
           node --check tech-builder/assistant.js
           node --check tech-builder/files.js
