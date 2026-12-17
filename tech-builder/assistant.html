@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#212121">
+<meta name="description" content="SUNUXEL — assistant IA propulsé par OpenAI.">
+<title>SUNUXEL — Assistant IA</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./chat-ui.css">
+<link rel="stylesheet" href="./assistant.css">
+</head>
+<body class="assistant-page">
+<header class="assistant-topbar">
+<a class="assistant-brand" href="./index.html"><span class="brand-mark">S</span> SUNUXEL <b>AI</b></a>
+<div class="assistant-actions"><span id="api-state" class="api-state">API non testée</span><button id="settings-toggle" class="secondary-btn" type="button">⚙ Paramètres</button></div>
+</header>
+<main class="assistant-layout">
+<aside id="settings-panel" class="settings-panel">
+<div class="settings-heading"><div><small>CONFIGURATION</small><h2>Connecter OpenAI</h2></div><button id="close-settings" type="button" aria-label="Fermer">×</button></div>
+<label for="backend-url">URL du backend SUNUXEL</label>
+<input id="backend-url" type="url" placeholder="https://ton-backend.example.com" autocomplete="url">
+<label for="backend-key">Clé d'accès SUNUXEL (si activée)</label>
+<input id="backend-key" type="password" autocomplete="off" placeholder="Clé du backend">
+<label for="openai-key">Clé API OpenAI</label>
+<input id="openai-key" type="password" autocomplete="off" placeholder="Colle ta clé API ici">
+<p class="field-note">La clé OpenAI est conservée uniquement dans la session de ce navigateur et transmise au backend par HTTPS. Elle n'est pas écrite dans GitHub. Pour une utilisation publique multi-comptes, il faudra ajouter un vrai système de comptes et un coffre-fort de secrets.</p>
+<label for="openai-model">Modèle OpenAI</label>
+<input id="openai-model" type="text" value="gpt-6.2-sol" maxlength="100">
+<div class="settings-buttons"><button id="save-settings" type="button">Enregistrer</button><button id="test-api" class="secondary-btn" type="button">Tester la connexion</button></div>
+<button id="clear-key" class="clear-btn" type="button">Effacer les clés de cette session</button>
+<p id="settings-feedback" class="settings-feedback" role="status">La clé API est personnelle. Ne la partage pas.</p>
+</aside>
+<section class="chat-panel">
+<div id="messages" class="messages" aria-live="polite">
+<div class="welcome-message"><div class="welcome-mark">✦</div><h1>Que veux-tu construire ?</h1><p>SUNUXEL utilise OpenAI pour raisonner, expliquer, écrire et t'aider à avancer.</p></div>
+</div>
+<form id="chat-form" class="composer">
+<textarea id="chat-input" rows="1" maxlength="12000" placeholder="Écris un message à SUNUXEL…" aria-label="Message à SUNUXEL"></textarea>
+<button id="send-button" type="submit" aria-label="Envoyer">↑</button>
+</form>
+<p class="chat-disclaimer">SUNUXEL peut se tromper. Vérifie les informations importantes. L'utilisation de l'API peut être facturée par OpenAI.</p>
+</section>
+</main>
+<script src="./assistant.js" defer></script>
+</body>
+</html>
