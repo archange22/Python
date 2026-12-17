@@ -250,8 +250,21 @@ async def call_openai_responses(api_key: str, model: str, messages: list[dict]) 
     for message in messages[-20:]:
         role = message.get("role")
         content = message.get("content")
-        if role in ("user", "assistant") and isinstance(content, str) and content.strip():
+        if role not in ("user", "assistant"):
+            continue
+        if isinstance(content, str) and content.strip():
             clean_messages.append({"role": role, "content": content[:12000]})
+        elif role == "user" and isinstance(content, list):
+            safe_parts = []
+            for part in content[:4]:
+                if not isinstance(part, dict):
+                    continue
+                if part.get("type") == "input_text" and isinstance(part.get("text"), str):
+                    safe_parts.append({"type": "input_text", "text": part["text"][:12000]})
+                elif part.get("type") == "input_image" and isinstance(part.get("image_url"), str) and part["image_url"].startswith("data:image/"):
+                    safe_parts.append({"type": "input_image", "image_url": part["image_url"]})
+            if safe_parts:
+                clean_messages.append({"role": role, "content": safe_parts})
     if not clean_messages or clean_messages[-1]["role"] != "user":
         raise HTTPException(400, "Le dernier message doit être une question utilisateur.")
     payload = {
@@ -261,7 +274,7 @@ async def call_openai_responses(api_key: str, model: str, messages: list[dict]) 
         "store": False
     }
     try:
-        async with httpx.AsyncClient(timeout=90) as client:
+        async with httpx.AsyncClient(timeout=120) as client:
             response = await client.post(
                 "https://api.openai.com/v1/responses",
                 headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
