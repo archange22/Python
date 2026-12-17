@@ -24,7 +24,7 @@ COMFY_TIMEOUT = int(os.getenv("COMFY_TIMEOUT_SECONDS", "600"))
 ALLOWED_ORIGINS = [x.strip() for x in os.getenv("ALLOWED_ORIGINS", "*").split(",") if x.strip()]
 
 app = FastAPI(title=APP_NAME, version="1.0.0")
-app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS if ALLOWED_ORIGINS != ["*"] else ["*"], allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type"])
+app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS if ALLOWED_ORIGINS != ["*"] else ["*"], allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type", "X-OpenAI-API-Key"])
 
 def authorize(authorization: Optional[str]):
     if API_KEY and authorization != f"Bearer {API_KEY}":
@@ -214,3 +214,79 @@ CONTENU DU FICHIER :
 """
     answer = await ollama_generate(prompt)
     return {"filename": file.filename, "format": kind, "analysis": answer, "characters_read": len(clipped), "truncated": len(text) > len(clipped), "model": OLLAMA_TEXT_MODEL}
+
+
+class OpenAIChatRequest(BaseModel):
+    model: str = "gpt-6.2-sol"
+    messages: list[dict] = []
+
+def openai_output_text(payload: dict) -> str:
+    parts = []
+    for item in payload.get("output", []):
+        if item.get("type") == "message":
+            for part in item.get("content", []):
+                if part.get("type") == "output_text":
+                    parts.append(part.get("text", ""))
+    return "\\n".join(parts).strip()
+
+async def call_openai_responses(api_key: str, model: str, messages: list[dict]) -> str:
+    if not api_key or len(api_key) > 512:
+        raise HTTPException(400, "Ajoute une clé API OpenAI valide dans les paramètres.")
+    if not model or len(model) > 100:
+        raise HTTPException(400, "Nom de modèle invalide.")
+    clean_messages = []
+    for message in messages[-20:]:
+        role = message.get("role")
+        content = message.get("content")
+        if role in ("user", "assistant") and isinstance(content, str) and content.strip():
+            clean_messages.append({"role": role, "content": content[:12000]})
+    if not clean_messages or clean_messages[-1]["role"] != "user":
+        raise HTTPException(400, "Le dernier message doit être une question utilisateur.")
+    payload = {
+        "model": model,
+        "instructions": "Tu es SUNUXEL, un assistant IA utile, rigoureux et franc. Réponds en français sauf demande contraire. Signale clairement les incertitudes et n'invente pas les actions effectuées.",
+        "input": clean_messages,
+        "store": False
+    }
+    try:
+        async with httpx.AsyncClient(timeout=90) as client:
+            response = await client.post(
+                "https://api.openai.com/v1/responses",
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json=payload
+            )
+        if response.status_code == 401:
+            raise HTTPException(401, "OpenAI a refusé la clé API. Vérifie-la dans les paramètres.")
+        if response.status_code == 429:
+            raise HTTPException(429, "Limite ou quota OpenAI atteint. Vérifie le compte API et sa facturation.")
+        if response.status_code >= 400:
+            detail = "OpenAI a refusé la demande. Vérifie le modèle sélectionné et les paramètres de ton compte."
+            try:
+                error = response.json().get("error", {})
+                if error.get("code") == "model_not_found":
+                    detail = "Ce modèle n'est pas accessible avec cette clé. Choisis un modèle autorisé sur ton compte."
+            except Exception:
+                pass
+            raise HTTPException(response.status_code, detail)
+        result = openai_output_text(response.json())
+        if not result:
+            raise HTTPException(502, "OpenAI n'a renvoyé aucun texte exploitable.")
+        return result
+    except HTTPException:
+        raise
+    except httpx.TimeoutException:
+        raise HTTPException(504, "Délai dépassé pendant la réponse OpenAI.")
+    except httpx.HTTPError:
+        raise HTTPException(502, "Impossible de joindre l'API OpenAI depuis le backend.")
+
+@app.post("/openai/test")
+async def test_openai(x_openai_api_key: Optional[str] = Header(default=None, alias="X-OpenAI-API-Key"), model: str = "gpt-6.2-sol"):
+    answer = await call_openai_responses(x_openai_api_key or "", model, [{"role": "user", "content": "Réponds exactement : connexion OK."}])
+    return {"connected": True, "model": model, "message": answer}
+
+@app.post("/openai/chat")
+async def openai_chat(req: OpenAIChatRequest, x_openai_api_key: Optional[str] = Header(default=None, alias="X-OpenAI-API-Key")):
+    if len(req.messages) > 20:
+        raise HTTPException(400, "La conversation est trop longue. Commence une nouvelle discussion.")
+    answer = await call_openai_responses(x_openai_api_key or "", req.model, req.messages)
+    return {"answer": answer, "model": req.model}
