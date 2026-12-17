@@ -1,4 +1,5 @@
 name: SUNUXEL validation
+# Syntax checks for the current SUNUXEL OpenAI integration.
 on:
   push:
     branches: [main]
