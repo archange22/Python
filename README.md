@@ -1,20 +1,19 @@
-# TECH BUILDER
+# SUN / SUNUXEL — dépôt de développement
 
-Nouvel espace personnel de formation : [tech-builder/](./tech-builder/).
+Ce dépôt conserve les composants IA du projet et leur interface de prototype.
 
-## Archive
-L'ancien contenu du dépôt a été conservé dans [corbeille/](./corbeille/). Les blobs sont réutilisés sans modifier leur contenu.
+## IA active
+- Interface SUNUXEL et appels API : `tech-builder/`
+- Backend de génération d'images, vision et analyse documentaire : `tech-builder/backend/`
+- Interface d'analyse de fichiers : `tech-builder/files.html`
 
-## Application
-- PWA mobile et hors ligne après premier chargement.
-- Cours, quiz corrigés, notes personnelles et suivi local.
-- Aucun service IA commercial obligatoire : les moteurs utilisent ComfyUI et Ollama auto-hébergés.
-- Les fichiers envoyés pour analyse sont transmis au backend que tu configures ; ils ne sont pas conservés par le code fourni.
+Le backend nécessite encore une infrastructure configurée (ComfyUI, modèles et Ollama). Le code présent dans le dépôt n'implique pas que les moteurs soient déjà déployés.
 
-Ouvrir : https://archange22.github.io/Python/tech-builder/
+## Anciens composants IA conservés
+Les anciens modules SUN, leurs corpus, documents, tests et scripts ont été regroupés dans [`ia/legacy/`](./ia/legacy/). Ils sont conservés pour référence et récupération, mais ne sont pas automatiquement chargés par l'interface actuelle.
 
-## Modules IA SUNUXEL
-- Génération d'images via ComfyUI : voir [backend](./tech-builder/backend/README.md).
-- Analyse d'images via Ollama Vision.
-- Analyse de documents et de code via SUN FILES.
-- Le backend doit être installé sur un serveur avec les modèles nécessaires ; le dépôt seul ne fournit pas la puissance de calcul.
+## Corbeille
+Les anciens éléments non identifiés comme composants IA ont été déplacés dans [`corbeille/`](./corbeille/). Ils ne sont pas supprimés définitivement.
+
+## Interface actuelle
+[Ouvrir TECH BUILDER / SUNUXEL](https://archange22.github.io/Python/tech-builder/)
