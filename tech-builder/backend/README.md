@@ -1,32 +1,40 @@
-# TECH BUILDER — Backend IA réel
+# SUNUXEL — Backend IA
 
 Ce backend fournit :
-- Génération d'images via ComfyUI (workflow Stable Diffusion standard).
-- Analyse d'images via Ollama + modèle vision.
-- Analyse de PDF, DOCX, TXT, Markdown, CSV, XLSX, Python, JavaScript, HTML, CSS et JSON via Ollama.
-- Protection facultative/fortement recommandée par clé Bearer, limite de taille et CORS.
+- Conversation SUNUXEL via l'API OpenAI Responses.
+- Analyse d'images via OpenAI Vision lorsque l'en-tête `X-OpenAI-API-Key` est fourni, avec Ollama en solution de secours.
+- Analyse de PDF, DOCX, TXT, Markdown, CSV, XLSX, Python, JavaScript, HTML, CSS et JSON via OpenAI lorsque la clé est fournie, avec Ollama en solution de secours.
+- Génération d'images via ComfyUI / Stable Diffusion.
+- Protection optionnelle des routes par clé Bearer `SUNUXEL_API_KEY`.
 
-## Prérequis serveur
+## Déploiement
 
-Un serveur Linux/PC/cloud avec Python 3.12+, ComfyUI et Ollama. Un téléphone Android seul ne suffit pas pour héberger confortablement ComfyUI et les modèles de génération : il peut utiliser le backend distant via HTTPS.
+Prérequis : serveur Python 3.12+ avec accès sortant HTTPS à `api.openai.com`. Pour conserver la génération d'images locale, il faut aussi ComfyUI et un checkpoint compatible. Ollama reste facultatif si OpenAI est utilisé.
 
-1. Installer les dépendances : `pip install -r requirements.txt`
-2. Copier `.env.example` en `.env` et adapter les URLs, modèles et clé.
-3. Installer dans ComfyUI un checkpoint compatible, puis renseigner exactement son nom dans `COMFYUI_CHECKPOINT`.
-4. Dans Ollama, télécharger les modèles configurés, par exemple `ollama pull qwen2.5:3b` et `ollama pull llava:7b`.
-5. Démarrer le backend : `uvicorn main:app --host 0.0.0.0 --port 8000`
-6. Publier le backend derrière HTTPS (reverse proxy). Ne jamais exposer ComfyUI/Ollama directement à Internet.
+1. Installer : `pip install -r requirements.txt`.
+2. Copier `.env.example` vers `.env` et configurer `SUNUXEL_API_KEY`, `ALLOWED_ORIGINS` et les moteurs locaux éventuels.
+3. Démarrer : `uvicorn main:app --host 0.0.0.0 --port 8000`.
+4. Publier derrière HTTPS. Ne jamais exposer ComfyUI ou Ollama directement sur Internet.
+5. Dans SUNUXEL, ouvrir Assistant → Paramètres, saisir l'URL HTTPS du backend et la clé OpenAI, puis tester la connexion.
 
-## Vérification
+La clé OpenAI de l'utilisateur est transmise au backend par l'en-tête `X-OpenAI-API-Key`. Elle n'est pas inscrite dans le dépôt ni dans les variables d'environnement du serveur. L'interface la conserve seulement dans `sessionStorage` pour la session en cours. Le backend ne doit jamais journaliser cet en-tête.
 
-- `GET /health`
-- `GET /sunuxel/status`
-- Documentation interactive : `/docs`
+## Routes
+
+- `GET /health` : santé du backend.
+- `GET /sunuxel/status` : disponibilité des moteurs locaux.
+- `POST /openai/test?model=gpt-6.2-sol` : vérifie la clé et le modèle.
+- `POST /openai/chat` : conversation texte.
+- `POST /sunuxel/image/analyze` : analyse d'image par OpenAI Vision ou Ollama.
+- `POST /files/analyze` : analyse documentaire par OpenAI ou Ollama.
+- `POST /sunuxel/image/generate` : génération locale via ComfyUI.
 
 ## Limites connues
 
-- Le workflow image utilise les nœuds ComfyUI standards de Stable Diffusion. Un checkpoint différent ou des nœuds personnalisés peuvent nécessiter une adaptation.
-- Les PDF scannés sans couche texte ne sont pas OCRisés dans cette version.
-- Les fichiers sont traités en mémoire et ne sont pas conservés sur le serveur.
-- La génération dépend fortement du GPU et de la mémoire disponibles.
-- `/sunuxel/image/edit` n'est volontairement pas annoncé comme disponible : une vraie édition générative (inpainting/outpainting) nécessite un workflow dédié et un modèle adapté.
+- L'API OpenAI est facturée selon le modèle et les usages du compte API. Définir des limites de dépense côté compte avant utilisation.
+- Les PDF scannés sans couche texte nécessitent encore un module OCR.
+- Les fichiers sont traités en mémoire et ne sont pas conservés par le backend.
+- La génération d'images dépend du GPU et du checkpoint ComfyUI.
+- La retouche générative `/sunuxel/image/edit` n'est pas implémentée.
+- L'authentification actuelle par clé Bearer est adaptée à un prototype privé. Une application publique multi-utilisateurs devra ajouter comptes, quotas, limitation de débit et gestion de secrets côté serveur.
+- Les tests GitHub vérifient la syntaxe Python/JavaScript, pas la disponibilité d'un serveur OpenAI ni une vraie génération.
