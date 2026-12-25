@@ -124,3 +124,7 @@ html{scroll-behavior:smooth;scroll-padding-top:96px}body{background:#000;color:#
 @media(hover:hover) and (pointer:fine){.home-card:hover,.service-large:hover{transform:translateY(-7px)}.nav .nav-cta:hover{transform:translateY(-2px);box-shadow:0 8px 28px #d5b47722}}
 @media(max-width:800px){.nav{background:rgba(5,5,5,.97);backdrop-filter:blur(18px)}.home-hero::before,.page-hero::before{right:-230px}.plant{animation-duration:9s}.showcase-item:hover .project-art{transform:none}}
 @media(prefers-reduced-motion:reduce){#scroll-progress{display:none}.reveal{opacity:1;transform:none;filter:none}.plant,.plant-glow,.plant-orbit,.about-monogram,.about-visual::before,.about-visual::after{animation:none!important}.btn::before{display:none}}
+
+/* Short, deliberate transition when navigating between site pages. */
+body.page-leaving main,body.page-leaving .footer{opacity:0;transform:translateY(6px);transition:opacity .16s ease,transform .16s ease}
+@media(prefers-reduced-motion:reduce){body.page-leaving main,body.page-leaving .footer{opacity:1;transform:none;transition:none}}
