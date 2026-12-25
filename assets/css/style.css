@@ -366,3 +366,30 @@ h1 em,h2 em,.page-hero h1 em,.home-hero h1 em{color:var(--shine-gold);text-shado
 @keyframes symbolGleam{0%,100%{opacity:.82}50%{opacity:1;filter:drop-shadow(0 0 18px #e8ce96)}}
 @media(max-width:560px){.plant-stage:before{width:88%}.plant-stage:after{width:100%}.plant{max-width:330px}}
 @media(prefers-reduced-motion:reduce){.plant,.plant .stem,.plant .leaf,.plant .leaf-vein,.plant .root,.plant .spark,.plant-bloom,.plant-stage:before,.plant-stage:after,.plant-glow,.plant-orbit,.plant-base,.plant-label span,.service-symbol{animation:none!important}.plant .stem,.plant .leaf-vein,.plant .root{stroke-dashoffset:0;opacity:1}.plant .leaf,.plant-bloom{opacity:1;transform:none}.plant .spark{opacity:.45}}
+
+
+/* DIGI'PRO — expanded service and concept library */
+.service-large:nth-child(3){grid-column:auto;min-height:410px}
+.service-large:last-child:nth-child(odd){grid-column:1/-1;min-height:350px}
+@media(max-width:800px){.service-large:last-child:nth-child(odd){grid-column:auto;min-height:0}}
+.project-art.commerce{background:radial-gradient(ellipse at 76% 42%,#6a4c2c 0%,#21180f 34%,#080706 76%);color:#f1e5d0;border:1px solid #d5b47744}
+.commerce-title,.booking-title,.portfolio-title{position:absolute;left:clamp(20px,4vw,38px);top:clamp(75px,9vw,105px);z-index:2;font:italic clamp(35px,4.4vw,55px)/.98 Georgia,serif;color:#f0dfbd;text-shadow:0 8px 32px #000b}
+.commerce-object{position:absolute;right:clamp(12px,4vw,42px);top:48px;width:clamp(150px,22vw,235px);height:clamp(190px,26vw,275px);border-radius:48% 48% 16% 16%;background:linear-gradient(145deg,#e7d6b4,#a78352 42%,#49331e 78%);box-shadow:inset -18px -12px 32px #24170d88,0 24px 55px #0009;transform:rotate(8deg)}
+.commerce-object:before{content:"";position:absolute;inset:18% 15%;border:1px solid #fff7;border-radius:48% 48% 12% 12%}
+.project-art.booking{background:radial-gradient(ellipse at 80% 40%,#294233 0%,#102018 42%,#050907 78%);color:#f0eadc;border:1px solid #8fb58e44}
+.booking-title{font-size:clamp(32px,4vw,49px)}
+.booking-object{position:absolute;right:clamp(12px,4vw,34px);top:58px;width:clamp(145px,20vw,205px);height:clamp(185px,23vw,230px);padding:48px 15px 15px;display:grid;grid-template-columns:repeat(3,1fr);gap:9px;background:linear-gradient(145deg,#e8e1d3,#b7b09f);border-radius:12px;box-shadow:0 25px 55px #000a;transform:rotate(5deg)}
+.booking-object:before{content:"";position:absolute;top:0;left:0;right:0;height:34px;background:#26372d;border-radius:12px 12px 0 0}
+.booking-object i{display:block;border-radius:4px;background:#8c9f83;box-shadow:inset 0 0 0 1px #fff8}
+.booking-object i:nth-child(3n+1){background:#d5bd88}
+.project-art.portfolio{background:radial-gradient(ellipse at 74% 42%,#51422c 0%,#211a12 42%,#070706 78%);color:#eee5d6;border:1px solid #d5b47744}
+.portfolio-title{font-size:clamp(34px,4.3vw,53px)}
+.portfolio-object{position:absolute;right:clamp(12px,4vw,38px);top:62px;width:clamp(155px,23vw,225px);height:clamp(175px,24vw,245px);display:flex;align-items:end;gap:8px;padding:15px;background:linear-gradient(145deg,#d5c8ae,#8f8067);border-radius:4px;box-shadow:0 24px 55px #000a;transform:rotate(-5deg)}
+.portfolio-object b{display:block;flex:1;height:72%;background:linear-gradient(160deg,#536d5b,#1c3027);border-radius:48% 48% 3px 3px}
+.portfolio-object b:nth-child(2){height:94%;background:linear-gradient(160deg,#d6bd8a,#78603d)}
+.portfolio-object b:nth-child(3){height:58%;background:linear-gradient(160deg,#8a9c7b,#344c3b)}
+.showcase-item:hover .commerce-object{transform:rotate(2deg) translateY(-5px)}
+.showcase-item:hover .booking-object{transform:rotate(1deg) translateY(-5px)}
+.showcase-item:hover .portfolio-object{transform:rotate(0) translateY(-5px)}
+@media(max-width:800px){.commerce-object,.booking-object,.portfolio-object{right:15px}.showcase-item:hover .commerce-object,.showcase-item:hover .booking-object,.showcase-item:hover .portfolio-object{transform:none}}
+@media(prefers-reduced-motion:reduce){.commerce-object,.booking-object,.portfolio-object{transition:none!important}}
