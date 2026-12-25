@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'index.html'
+      - '*.html'
       - 'assets/**'
       - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
@@ -28,7 +28,7 @@ jobs:
       - name: Prepare website only
         run: |
           mkdir -p dist
-          cp index.html dist/
+          cp ./*.html dist/
           cp -R assets dist/assets
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
