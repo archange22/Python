@@ -295,3 +295,74 @@ body{background:radial-gradient(ellipse at 50% -18%,#211c12 0%,#0b0b09 36%,#0505
 .plant-bloom circle{fill:#f4d58d;stroke:#fff0c9;stroke-width:1.5}
 @keyframes bloomOpen{0%{opacity:0;transform:scale(.04) rotate(-35deg)}70%{opacity:1;transform:scale(1.12) rotate(8deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
 @media(prefers-reduced-motion:reduce){.plant-bloom{animation:none;opacity:1;transform:none}}
+
+
+
+/* DIGI'PRO — LUMINOUS FINISH + LIVING BOTANICAL 2.0 */
+:root{--shine-gold:#f0d9a5;--shine-sage:#b2c79a;--shine-copper:#c48f62;--glow-soft:0 0 24px #d5b47722;--glow-strong:0 0 34px #d5b47748}
+body{background-image:radial-gradient(ellipse at 50% -16%,#292012 0%,#11100c 26%,#080807 56%,#030303 100%);background-attachment:fixed}
+.grain{opacity:.12}
+.eyebrow i,.kicker:before{box-shadow:0 0 9px var(--shine-gold),0 0 20px #c9ad7955}
+.eyebrow,.kicker{color:#d7c8a9}
+h1 em,h2 em,.page-hero h1 em,.home-hero h1 em{color:var(--shine-gold);text-shadow:0 0 22px #d8b9792b,0 0 48px #d8b97917}
+.logo-icon{box-shadow:inset 0 0 18px #c9ad7930,0 0 25px #c9ad7922}
+.nav a.active:not(.nav-cta){color:#f1dba9;text-shadow:0 0 16px #d5b4774a}
+.nav .nav-cta{box-shadow:0 0 0 1px #f4dfb044,0 8px 28px #b38c4c2c,0 0 28px #c9ad7918}
+.btn,.nav-cta,.gold-link,.footer-link{transition:transform .35s cubic-bezier(.2,.75,.2,1),box-shadow .35s,color .35s,filter .35s}
+.btn-gold,.nav .nav-cta{position:relative;isolation:isolate}
+.btn-gold:after,.nav .nav-cta:after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(120deg,#fff0,#fff9,#d4b477,#fff0);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.55;pointer-events:none}
+.btn:hover,.nav .nav-cta:hover{filter:brightness(1.08)}
+.gold-link,.footer-link{color:#d8bd89;text-shadow:0 0 16px #c9ad7922}
+.home-card,.service-large,.contact-form,.about-visual,.project-art,.steps article{border-color:#d5b47732;box-shadow:inset 0 1px #fff1,0 18px 55px #0006,0 0 28px #c9ad7908;transition:border-color .4s,box-shadow .5s,transform .5s cubic-bezier(.2,.75,.2,1)}
+.home-card:hover,.service-large:hover,.steps article:hover{border-color:#e8ce96a0;box-shadow:inset 0 1px #fff2,0 25px 65px #0008,0 0 38px #c9ad7920}
+.home-card>span,.service-large>span,.showcase-copy>span,.art-tag,.art-foot{color:#d6bc89}
+.service-symbol{filter:drop-shadow(0 0 12px #d5b47766);animation:symbolGleam 5.5s ease-in-out infinite}
+.project-art{overflow:hidden}
+.project-art:before{content:"";position:absolute;inset:-50%;z-index:1;pointer-events:none;background:linear-gradient(110deg,transparent 42%,#fff2 49%,#e8d09a24 51%,transparent 58%);transform:translateX(-65%) rotate(12deg);transition:transform 1.2s cubic-bezier(.2,.75,.2,1)}
+.showcase-item:hover .project-art:before{transform:translateX(65%) rotate(12deg)}
+.beauty-title,.food-title{text-shadow:0 3px 28px #0008,0 0 25px #e3c68b22}
+.about-monogram{filter:drop-shadow(0 0 28px #d5b4773d)}
+.contact-form{box-shadow:inset 0 1px #fff2,0 28px 90px #000b,0 0 40px #c9ad7910}
+.contact-form input:focus,.contact-form select:focus,.contact-form textarea:focus{box-shadow:0 0 0 3px #d5b47722,0 0 22px #d5b47718}
+.phrase-ribbon{background:linear-gradient(100deg,#725738 0%,#c9a66e 22%,#ead8ac 48%,#a8b18b 72%,#98734c 100%);box-shadow:0 12px 42px #0008,0 0 34px #c9ad791c}
+.phrase-ribbon b{color:#fff4d9;text-shadow:0 0 12px #fff8,0 0 24px #fff4}
+.footer{box-shadow:0 -20px 60px #0004}
+.footer-link:hover,.gold-link:hover{filter:drop-shadow(0 0 10px #d5b47766)}
+/* Plant: more dimensional growth, breathing leaves, living energy and bloom */
+.plant-stage{isolation:isolate;overflow:visible}
+.plant-stage:before{border-color:#d8bd8455;box-shadow:0 0 24px #d5b47722,inset 0 0 36px #d5b47712;animation:orbitBreath 8s ease-in-out infinite}
+.plant-stage:after{background:radial-gradient(ellipse,#d9b97728 0%,#8ca77c18 36%,transparent 72%);filter:blur(20px);animation:groundBloom 5.5s ease-in-out infinite}
+.plant-glow{background:radial-gradient(circle,#f0d49a 0%,#c6a76e 17%,#9eaa78 36%,#5f9478 54%,transparent 74%);opacity:.45;filter:blur(36px);animation:livingGlow 5.8s ease-in-out infinite alternate}
+.plant-orbit{border-color:#e5c98b66;box-shadow:0 0 24px #d5b4771c,inset 0 0 30px #d5b47710;animation:orbitBreath 7s ease-in-out infinite}
+.orbit-two{border-color:#9bb28b55;animation-delay:-3.5s}
+.plant{filter:drop-shadow(0 18px 28px #000b) drop-shadow(0 0 16px #a9c18a30);animation:plantFloat 6.5s ease-in-out infinite,plantTilt 13s ease-in-out infinite;transform-origin:50% 80%}
+.plant .stem{stroke-dasharray:390;stroke-dashoffset:390;animation:stemGrow 2.8s .15s cubic-bezier(.2,.75,.2,1) forwards,stemPulse 4.8s 3s ease-in-out infinite;filter:drop-shadow(0 0 8px #c9df9b99)}
+.plant .leaf{transform-box:fill-box;transform-origin:0% 100%;opacity:0;animation:leafUnfurl 1.35s cubic-bezier(.2,.75,.2,1) forwards,leafSway 6s ease-in-out infinite;filter:drop-shadow(0 0 9px #b8d99b88) drop-shadow(0 0 18px #d6b87b22)}
+.plant .leaf-left{animation-delay:1.1s,3.2s}
+.plant .leaf-right{transform-origin:0% 100%;animation-delay:1.55s,3.7s}
+.plant .leaf-top-left{animation-delay:2.05s,4.2s}
+.plant .leaf-top-right{animation-delay:2.4s,4.6s}
+.plant .leaf-small{animation-delay:.85s,3s}
+.plant .leaf-vein{stroke:#f7e6b8;stroke-width:2;filter:drop-shadow(0 0 5px #f6dda1);animation:veinReveal 1.9s 2.6s ease forwards,veinGlow 4s 4.8s ease-in-out infinite}
+.plant .root{stroke:#d4b77b;stroke-width:2.8;filter:drop-shadow(0 0 7px #c6a56a);animation:rootReveal 2.3s 1.9s ease forwards,rootGlow 5s 4s ease-in-out infinite}
+.plant .soil{stroke:#f1d69c;stroke-width:2.5;filter:drop-shadow(0 0 12px #d7b776)}
+.plant .spark{fill:#fff0c5;filter:drop-shadow(0 0 6px #fff0c5) drop-shadow(0 0 14px #d7b776);animation:sparkDrift 3.6s ease-in-out infinite}
+.plant-bloom{transform-origin:50% 50%;filter:drop-shadow(0 0 12px #ffe5a6) drop-shadow(0 0 28px #d8b66e);animation:bloomOpen 1.8s 3s cubic-bezier(.2,.8,.2,1) forwards,bloomPulse 4.5s 5s ease-in-out infinite}
+.plant-bloom ellipse{fill:url(#leafChampagne);stroke:#fff0c9;stroke-width:1.5}
+.plant-bloom circle{fill:#fff0b7;stroke:#fff9e9;stroke-width:2;filter:drop-shadow(0 0 8px #fff1bf)}
+.plant-base{opacity:.72;background:linear-gradient(90deg,transparent,#d8b77b,#e8d5a5,#91a986,transparent);box-shadow:0 0 18px #e3c887,0 0 45px #b8a06a;animation:groundPulse 3.8s ease-in-out infinite}
+.plant-label{color:#e2d2b0;text-shadow:0 0 16px #d5b47735}
+.plant-label span{display:inline-block;color:#f2d9a2;filter:drop-shadow(0 0 7px #f2d9a2);animation:labelSpark 3s ease-in-out infinite}
+@keyframes stemGrow{to{stroke-dashoffset:0}}
+@keyframes stemPulse{0%,100%{opacity:1}50%{opacity:.86;filter:drop-shadow(0 0 15px #e9d39b)}}
+@keyframes leafUnfurl{0%{opacity:0;transform:scale(.08) rotate(-18deg)}75%{opacity:1;transform:scale(1.08) rotate(4deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes leafSway{0%,100%{rotate:-1.5deg}50%{rotate:2deg}}
+@keyframes plantTilt{0%,100%{rotate:-.5deg}50%{rotate:.8deg}}
+@keyframes orbitBreath{0%,100%{transform:scale(.96) rotate(-4deg);opacity:.55}50%{transform:scale(1.045) rotate(4deg);opacity:1}}
+@keyframes groundBloom{0%,100%{opacity:.22;transform:scale(.85)}50%{opacity:.65;transform:scale(1.14)}}
+@keyframes veinGlow{0%,100%{opacity:.55}50%{opacity:1;filter:drop-shadow(0 0 8px #fff0c7)}}
+@keyframes rootGlow{0%,100%{opacity:.55}50%{opacity:1;filter:drop-shadow(0 0 10px #d9bd83)}}
+@keyframes bloomPulse{0%,100%{filter:drop-shadow(0 0 12px #ffe5a6) drop-shadow(0 0 28px #d8b66e)}50%{filter:drop-shadow(0 0 19px #fff0bc) drop-shadow(0 0 42px #e0bd76)}}
+@keyframes symbolGleam{0%,100%{opacity:.82}50%{opacity:1;filter:drop-shadow(0 0 18px #e8ce96)}}
+@media(max-width:560px){.plant-stage:before{width:88%}.plant-stage:after{width:100%}.plant{max-width:330px}}
+@media(prefers-reduced-motion:reduce){.plant,.plant .stem,.plant .leaf,.plant .leaf-vein,.plant .root,.plant .spark,.plant-bloom,.plant-stage:before,.plant-stage:after,.plant-glow,.plant-orbit,.plant-base,.plant-label span,.service-symbol{animation:none!important}.plant .stem,.plant .leaf-vein,.plant .root{stroke-dashoffset:0;opacity:1}.plant .leaf,.plant-bloom{opacity:1;transform:none}.plant .spark{opacity:.45}}
