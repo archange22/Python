@@ -286,3 +286,12 @@ body{background:radial-gradient(ellipse at 50% -18%,#211c12 0%,#0b0b09 36%,#0505
 @media(max-width:560px){.nav{background:rgba(6,6,6,.98);backdrop-filter:blur(18px)}.home-hero h1,.page-hero h1{font-size:clamp(42px,12vw,62px)}.plant-stage{height:350px;min-height:350px}.plant{width:min(100%,315px);height:350px}.plant-orbit{width:250px;height:250px}.orbit-two{width:310px;height:310px}.phrase-ribbon{padding:14px 0}.phrase-track{font-size:10px}.service-page-grid{grid-template-columns:1fr}.service-large:nth-child(3){grid-column:auto;min-height:0}.about-panel,.contact-layout{grid-template-columns:1fr}.about-visual{height:270px}.about-monogram{font-size:130px}.showcase-item,.showcase-item.reverse{grid-template-columns:1fr;gap:22px}.showcase-item.reverse .project-art{order:0}.showcase-item .project-art{height:300px}.contact-form{padding:18px}.form-grid{grid-template-columns:1fr}.feature-grid{grid-template-columns:1fr 1fr}.footer-bottom{flex-direction:column}}
 @media(hover:none){.home-card:hover,.service-large:hover{transform:none}.showcase-item:hover .beauty-object,.showcase-item:hover .food-object{transform:none}}
 @media(prefers-reduced-motion:reduce){.plant,.plant-glow,.plant-orbit,.spark,.phrase-track,.about-monogram{animation:none!important}.reveal{opacity:1!important;transform:none!important}.btn::before{display:none}}
+
+/* Accessibility and botanical bloom */
+.skip-link{position:fixed;left:16px;top:12px;z-index:100;padding:12px 16px;background:#ead7ad;color:#080807;font:700 12px 'DM Sans';text-decoration:none;transform:translateY(-160%);transition:transform .2s}
+.skip-link:focus{transform:translateY(0)}
+.plant-bloom{opacity:0;transform-box:fill-box;transform-origin:50% 50%;animation:bloomOpen 1.5s 3s cubic-bezier(.2,.8,.2,1) forwards;filter:drop-shadow(0 0 12px #e7c98b99)}
+.plant-bloom ellipse{fill:url(#leafChampagne);stroke:#f0dcae;stroke-width:1.2}
+.plant-bloom circle{fill:#f4d58d;stroke:#fff0c9;stroke-width:1.5}
+@keyframes bloomOpen{0%{opacity:0;transform:scale(.04) rotate(-35deg)}70%{opacity:1;transform:scale(1.12) rotate(8deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@media(prefers-reduced-motion:reduce){.plant-bloom{animation:none;opacity:1;transform:none}}
