@@ -24,7 +24,44 @@ if(!reduce&&window.matchMedia('(hover:hover) and (pointer:fine)').matches){
  document.querySelectorAll('.home-card,.service-large').forEach(card=>card.addEventListener('pointermove',event=>{const rect=card.getBoundingClientRect();card.style.setProperty('--spot-x',(event.clientX-rect.left)+'px');card.style.setProperty('--spot-y',(event.clientY-rect.top)+'px')},{passive:true}));
 }
 document.querySelectorAll('a[href^="#"]').forEach(link=>link.addEventListener('click',event=>{const selector=link.getAttribute('href');if(!selector||selector==='#')return;const target=document.querySelector(selector);if(target){event.preventDefault();target.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}}));
+const estimator=document.querySelector('#estimator-form');
+if(estimator){
+ const output=document.querySelector('#estimate-result');
+ const scoreProject=()=>{
+  const data=new FormData(estimator);
+  const type=data.get('Type de site')||'Site vitrine';
+  const pages=data.get('Pages')||'1 à 4 pages';
+  const selected=data.getAll('Fonctionnalités');
+  let score=type==='Boutique en ligne'?4:type==='Application web'?5:type==='Réservation'?3:type==='Refonte'?2:1;
+  score+=pages==='5 à 8 pages'?1:pages==='9 pages ou plus'?2:0;
+  score+=selected.length;
+  const level=score>=9?'Projet avancé':score>=5?'Projet intermédiaire':'Projet essentiel';
+  const detail=score>=9?'Plusieurs fonctionnalités ou parcours spécifiques sont prévus.':score>=5?'Le projet combine plusieurs pages ou fonctionnalités.':'Un périmètre relativement simple pour démarrer.';
+  if(output){output.querySelector('[data-estimate-level]').textContent=level;output.querySelector('[data-estimate-detail]').textContent=detail;output.querySelector('[data-estimate-count]').textContent=selected.length+' fonctionnalité(s) choisie(s)';}
+  return {type,pages,selected,level};
+ };
+ estimator.addEventListener('change',scoreProject);
+ estimator.addEventListener('input',scoreProject);
+ estimator.addEventListener('submit',event=>{
+  event.preventDefault();
+  const result=scoreProject();
+  const data=new FormData(estimator);
+  const summary=['Type de projet : '+result.type,'Pages : '+result.pages,'Fonctionnalités : '+(result.selected.join(', ')||'À définir'),'Niveau indicatif : '+result.level,'Budget : '+(data.get('Budget')||'À définir'),'Contenu : '+(data.get('Contenu')||'À définir')].join('\n');
+  const target='./contact.html?resume='+encodeURIComponent(summary);
+  window.location.href=target;
+ });
+ scoreProject();
+}
+const resumeParams=new URLSearchParams(window.location.search);
+const resume=resumeParams.get('resume');
 const form=document.querySelector('.contact-form');
+if(form&&resume){
+ const requirements=form.querySelector('#requirements');
+ if(requirements&&!requirements.value)requirements.value=resume;
+ const note=form.querySelector('.form-note');
+ if(note)note.textContent='Votre estimation a été ajoutée au brief. Complétez vos coordonnées et envoyez votre demande par e-mail.';
+ form.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});
+}
 if(form){
  form.addEventListener('submit',event=>{
   event.preventDefault();
