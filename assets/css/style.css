@@ -580,3 +580,24 @@ body{background:radial-gradient(ellipse at 50% -18%,#211b10 0%,#0b0b0a 40%,#0303
 }
 @media(max-width:420px){.plant-stage{min-height:340px}.plant{max-width:300px}.estimator-step{padding:17px}.estimate-panel{padding:22px}}
 @media(prefers-reduced-motion:reduce){.plant-stage:after,.phrase-track,.home-card:hover{animation:none!important;transition:none!important}}
+
+/* DIGI’PRO — finitions mobiles et accessibilité */
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline-offset:3px}
+a,button,input,textarea,select{-webkit-tap-highlight-color:transparent}
+img,svg,video{max-width:100%}
+@media(max-width:800px){
+ html{scroll-padding-top:72px}
+ body{overflow-x:clip}
+ .header{min-height:64px}
+ .menu-btn{min-width:44px;min-height:44px}
+ .nav a{min-height:44px;display:flex;align-items:center}
+ .btn{min-height:48px;justify-content:center}
+ .wrap{padding-left:max(5%,env(safe-area-inset-left));padding-right:max(5%,env(safe-area-inset-right))}
+ .home-hero h1{overflow-wrap:anywhere}
+ .plant-stage{max-width:100%;overflow:hidden}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
